@@ -115,7 +115,7 @@ persistent volume. The first delta with a rules file needs a clean full import b
 | --- | --- |
 | A delta failed, or Solr stopped during it | Run the delta again. It repeats the same period. |
 | The checkpoint could not be saved | The import fails, although the index was updated. Fix the disk and run the delta again. |
-| A clean import failed, was aborted, or Solr stopped during it | `rebuildRequired` is shown and deltas are refused. Run a clean full import. |
+| A clean import failed, was aborted, or Solr stopped during it | `rebuildRequired` is shown and deltas of that handler are refused, also with `checkpoint=legacy`. Run a clean full import soon: [why](COMPATIBILITY.md#a-clean-full-import-that-does-not-finish). |
 
 The checkpoint moves only after a commit. A delta with no changes, `commit=false`, and a full import
 with `clean=false` into a core that has documents leave it as it was. Set `checkpoint` to `legacy` in

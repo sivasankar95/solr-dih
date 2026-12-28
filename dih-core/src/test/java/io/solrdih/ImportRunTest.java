@@ -314,6 +314,37 @@ class ImportRunTest {
   }
 
   @Test
+  void anUnfinishedCleanImportBlocksDeltasOfSolr8HandlersToo() {
+    legacy = true;
+    useRules();
+    var delta = ImportRequest.deltaImport();
+    tables.remove("pages");
+    assertEquals(Outcome.FAILED,
+        run(PAGES, ImportRequest.fullImport()).execute(writer).outcome());
+    calls.clear();
+    var s = run(PAGES, delta).execute(writer);
+    assertTrue(s.error().contains("did not finish"), s.error());
+    assertEquals(List.of("closed"), calls);
+
+    // A limited import does not complete the index either.
+    tables.put("pages", List.of(Map.of("id", "D1")));
+    var limited = new ImportRequest(
+        ImportRequest.Mode.FULL, true, true, false, Set.of(), Map.of(), 0, 1);
+    assertEquals(Outcome.COMPLETED, run(PAGES, limited).execute(writer).outcome());
+    assertEquals(Outcome.FAILED, run(PAGES, delta).execute(writer).outcome());
+
+    run(PAGES, ImportRequest.fullImport()).execute(writer);
+    tables.put("keys from 2026-01-01 10:58:00 to 2026-01-01 11:00:00", List.of());
+    assertEquals(Outcome.COMPLETED, run(PAGES, delta).execute(writer).outcome());
+
+    // As in Solr 8, a limited clean import or a clean delta that completes blocks nothing.
+    assertEquals(Outcome.COMPLETED, run(PAGES, limited).execute(writer).outcome());
+    assertEquals(Outcome.COMPLETED,
+        run(PAGES, options(ImportRequest.Mode.DELTA, true, true)).execute(writer).outcome());
+    assertEquals(Outcome.COMPLETED, run(PAGES, delta).execute(writer).outcome());
+  }
+
+  @Test
   void aCheckpointThatCannotBeSavedFailsTheRun() {
     useRules();
     onAdd = () -> storeFails = true;

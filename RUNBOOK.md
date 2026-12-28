@@ -72,7 +72,7 @@ Then preview a few documents with `command=full-import&debug=true&rows=5`, run a
 | Exit code 3 | The client lost contact. Read `command=status&run=<id>` before starting again. |
 | `failed` | Read `run.error` and the Solr log. A delta can simply be run again. |
 | `interrupted` | Solr stopped during the import. Run a delta again; after a full import, see the next line. |
-| `rebuildRequired` | A clean import did not finish, so documents may be missing. Run a clean full import. |
+| `rebuildRequired` | A clean import did not finish. Run a clean full import now, before another program commits: [why](COMPATIBILITY.md#a-clean-full-import-that-does-not-finish). |
 | "the checkpoint was not saved" | The data folder is full or read only. Fix that and run the delta again. |
 | Changed the XML or the delta rules | `command=reload-config`, then a full import if the mapping changed. |
 

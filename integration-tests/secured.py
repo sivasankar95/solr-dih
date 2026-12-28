@@ -9,7 +9,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-from demo import COMPOSE, ROOT, check, lock, sql
+from demo import COMPOSE, ROOT, check, lock, restore, sql, update, wait_until_blocked
 
 FILES = [*COMPOSE, "-f", str(ROOT / "integration-tests/secured/compose.yaml")]
 SOLR = f"http://localhost:{os.environ.get('SECURED_PORT', 8984)}/solr/shop"
@@ -93,13 +93,46 @@ def side_by_side():
         check(f"{handler} completed", "completed", r["run"]["outcome"])
 
 
+def unfinished_clean_import():
+    """A handler with the class name from Solr 8 must not commit what a failed clean import left."""
+    old = "/dataimport-old"
+    full = {"command": "full-import", "clean": "true", "synchronous": "true"}
+    delta = {"command": "delta-import", "synchronous": "true"}
+    found = lambda: call("admin", "/select?q=*:*&rows=0")[1]["response"]["numFound"]
+    check("a Solr 8 handler imports", "completed", call("admin", old, full)[1]["run"]["outcome"])
+    check("  all books", 3, found())
+
+    locked = lock(8)
+    call("admin", old, {"command": "full-import", "clean": "true"})
+    wait_until_blocked()
+    # The database ends the query after the import has deleted the old documents.
+    for thread in sql("SELECT id FROM information_schema.processlist"
+                      " WHERE user = 'solr_reader' AND info IS NOT NULL").split():
+        sql(f"KILL {thread}")
+    while (r := call("admin", old)[1])["status"] == "busy":
+        time.sleep(0.3)
+    locked.wait()
+    check("its clean import fails halfway", "failed", r["run"]["outcome"])
+    check("  searches still find the old documents", 3, found())
+    check("  a rebuild is required", ["book"], r.get("rebuildRequired"))
+    update("book", 44, "title = title")
+    outcome = call("admin", old, delta)[1]["run"]["outcome"]
+    check("the next delta is refused, and searches still find the old documents", ("failed", 3),
+          (outcome, found()))
+    check("a clean full import repairs it", ("completed", 3),
+          (call("admin", old, full)[1]["run"]["outcome"], found()))
+    check("and deltas work again", "completed", call("admin", old, delta)[1]["run"]["outcome"])
+
+
 if __name__ == "__main__":
     subprocess.run([*FILES, "up", "-d", "--wait", "solr-secured"], check=True, capture_output=True)
     try:
         permissions()
         cleanup()
         side_by_side()
+        unfinished_clean_import()
         subprocess.run(["node", str(ROOT / "integration-tests/admin-ui-reader.cjs")], check=True)
     finally:
         subprocess.run([*FILES, "rm", "-sfv", "solr-secured"], capture_output=True)
+    restore()
     print("All permission checks passed")

@@ -55,6 +55,8 @@ public final class ImportRun {
   private Extensions.Listener onEnd;
   private Extensions.Listener onError;
   private boolean changedByCode;
+  /** Entities whose last clean step had not finished when this run started. */
+  private List<String> incomplete = List.of();
   private volatile boolean cancelled;
 
   /** @param coreSession values that custom code keeps between imports; must be thread safe */
@@ -123,6 +125,7 @@ public final class ImportRun {
       begun = true;
       notify(onStart, null);
       if (request.clean()) {
+        incomplete = checkpoints.needRebuild();
         checkpoints.markRebuild(names(roots));
         clean(roots);
       }
@@ -185,9 +188,12 @@ public final class ImportRun {
     return roots.stream().map(r -> r.def.name()).toList();
   }
 
-  /** A delta cannot bring back unchanged documents that an unfinished clean step deleted. */
+  /**
+   * A delta cannot bring back unchanged documents that an unfinished clean step deleted. Its commit
+   * would also make those deletions visible, which Solr 8 prevented with a rollback.
+   */
   private void requireCompleteIndex(List<EntityState> roots) {
-    if (request.mode() == ImportRequest.Mode.FULL || checkpoints.legacy()) {
+    if (request.mode() == ImportRequest.Mode.FULL) {
       return;
     }
     List<String> missing = new ArrayList<>(checkpoints.needRebuild());
@@ -213,9 +219,7 @@ public final class ImportRun {
       save = full ? request.clean() || wasEmpty : !request.clean();
     }
     try {
-      // A delta after a clean step leaves most documents missing, so the mark stays.
-      checkpoints.succeed(
-          save ? times : Map.of(), full && request.clean() && !request.limited() ? names(roots) : List.of());
+      checkpoints.succeed(save ? times : Map.of(), rebuilt(roots));
     } catch (DihException e) {
       throw new DihException(
           "The index was updated, but the checkpoint was not saved. The next delta import repeats"
@@ -226,6 +230,21 @@ public final class ImportRun {
           status.failed() + " documents failed. Delta imports will not retry them until their"
               + " source rows change again.");
     }
+  }
+
+  /** The entities that need no rebuild after this successful run. */
+  private List<String> rebuilt(List<EntityState> roots) {
+    if (!request.clean()) {
+      return List.of();
+    }
+    if (request.mode() == ImportRequest.Mode.FULL && !request.limited()) {
+      return names(roots);
+    }
+    // A clean delta or a limited import leaves documents out on purpose. Solr 8 still allowed the
+    // next delta, unless an earlier import had not finished.
+    return checkpoints.legacy()
+        ? names(roots).stream().filter(n -> !incomplete.contains(n)).toList()
+        : List.of();
   }
 
   private void notify(Extensions.Listener listener, Exception failure) {

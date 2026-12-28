@@ -13,7 +13,10 @@ The `delta-` cases run a full import, change the database, and run two delta imp
 whether the first saved its time. They use the `legacy` checkpoint setting. The
 `limit-` cases repeat other cases with `start=1&rows=2`.
 
-"Same" with the outcome `failed` means that both refuse the import and leave the old documents.
+"Same" with the outcome `failed` is not a failed test. The case breaks the import on purpose, and both
+versions stop and leave the old documents. [The cases that fail on purpose](#the-cases-that-fail-on-purpose)
+says how each one is broken. "Differs as intended" is explained under
+[What changes for an existing import](#what-changes-for-an-existing-import).
 
 | Case | Result | Outcome or reason |
 | --- | --- | --- |
@@ -82,9 +85,64 @@ whether the first saved its time. They use the `legacy` checkpoint setting. The
 | `zipper-unordered` | same | failed |
 | `zipper` | same | completed |
 
+## The cases that fail on purpose
+
+| Case | What is broken |
+| --- | --- |
+| `bad-class` | The transformer class does not exist. |
+| `bad-script` | The XML names a script function that is not defined. |
+| `csv-error-abort`, `csv-error-skip` | A CSV row has `yesterday` as its date, so the script throws an error. |
+| `delta-bad-deleted` | `deletedPkQuery` is not valid SQL. |
+| `number-error-abort`, `number-error-skip` | A price such as `15%` is not a plain number. |
+| `query-error-abort` | A child query asks for a column that does not exist. |
+| `script-error` | The script uses a value that does not exist. |
+| `zipper-unordered` | The two lists of a zipper join are sorted in opposite directions. |
+
+In both versions, `onError="skip"` does not save an import from a script error or a bad number.
+`onError="continue"` does.
+
+## What changes for an existing import
+
+The same XML gives the same documents, except where it met one of these. Most were faults in Solr 8,
+and an import that depended on the faulty result gives a different, correct one here.
+
+| Case | When it applies | What you see after moving |
+| --- | --- | --- |
+| `cache-query` | A child entity has `cacheImpl`, its query contains a parent's value, and there is no `cacheKey` | Each parent gets its own child rows. Before, all of them got the first parent's. |
+| `cache-template` | A cached child entity splits a `template` value into a multi-valued field | Each value is there once. Before, later documents had repeated values. |
+| `child-skip` | A child row sets `$skipDoc` | The next document keeps its child rows. Before, it lost them. |
+| `java-map-child` | A transformer of a child entity fails and the document is dropped | Only the failed document is missing. Before, the next row was mixed into it. |
+| `csv-missing-file` | The file of a `LineEntityProcessor` is missing and `onError` is `continue` | The import fails and the old documents stay. Before, the index was emptied and the import reported success. A job that ignored this now shows a failure. |
+| `types` | A `DATETIME` column goes to a date field | The documents are indexed. Before, they were missing, so the count can go up. |
+| `cache-old` | The XML uses `CachedSqlEntityProcessor` | It works. Solr 8.11.4 refused it. |
+| `unknown-variable` | A variable without a period, such as `${nope}`, is not defined | It becomes empty text. Before, the import failed, so check such names for spelling mistakes. |
+
+Compare the documents of both versions before you switch, as RUNBOOK.md describes. If an old result was
+worked around somewhere else, for example by removing repeated values, that code is no longer needed.
+
+## A clean full import that does not finish
+
+This is the most important difference to plan for. A clean full import first deletes the old documents
+and then adds the new ones. Searches keep finding the old ones until a commit.
+
+When such an import failed or was aborted, Solr 8 rolled the index back. Here nothing is rolled back,
+because Solr's rollback would also discard updates that other programs sent. The deletions and the
+documents read so far stay in the index without a commit, and **the next commit makes that incomplete
+index visible to searches**.
+
+- The handler refuses deltas until a clean full import has completed, and shows `rebuildRequired`. This
+  also holds for entries with the class name from Solr 8, which let the delta run before.
+- It cannot stop a commit by another program or by another handler on the same core.
+- Restarting Solr also makes the incomplete index visible, whether Solr was stopped normally or killed,
+  because Solr applies uncommitted changes when it stops or starts. Do not restart it to repair a failed
+  import.
+- So run the clean full import again soon after a failure, and let the job report failures.
+  `demo/jenkins/dih-import.sh` ends with an error in that case.
+- A job that only runs deltas now fails after such an import, where Solr 8 went on. A clean full import
+  repairs it.
+
 ## Other intended differences
 
-- A failed or aborted import is not rolled back. See the README.
 - A `DATETIME` column works in a date field. With Connector/J 8.0.28, Solr 8 refused such documents.
   In a text field, it has the same text as before, `2026-01-02T03:04:05`.
 - By default the last index time is saved only after a commit, not after `commit=false` or a full import
