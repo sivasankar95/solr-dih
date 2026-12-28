@@ -1,6 +1,6 @@
 // Browser check of the Dataimport screen. Needs the demo running and Playwright installed:
 //   npm install --no-save playwright && npx playwright install chromium
-//   node integration-tests/admin-ui.cjs [full.png [delta.png]]
+//   node integration-tests/admin-ui.cjs [full.png [delta.png [handlers.png]]]
 const assert = require('node:assert');
 const {spawn} = require('node:child_process');
 const {chromium} = require('playwright');
@@ -52,7 +52,7 @@ const {chromium} = require('playwright');
     'exec mysql -uroot -p"$MYSQL_ROOT_PASSWORD" shop -e "LOCK TABLES book WRITE; SELECT SLEEP(15)"']);
   await page.waitForTimeout(1500);
   const jenkins = spawn(`${__dirname}/../demo/jenkins/dih-import.sh`,
-    ['poll', `${base}/shop/dataimport`, 'delta-import'], {env: {...process.env, POLL_SECONDS: '1'}});
+    ['poll', `${base}/shop/dataimport-books`, 'delta-import'], {env: {...process.env, POLL_SECONDS: '1'}});
   let said = '';
   jenkins.stderr.on('data', d => { said += d; });
   const jenkinsEnd = new Promise(done => jenkins.on('close', done));
@@ -71,6 +71,25 @@ const {chromium} = require('playwright');
   await page.fill('#q', 'id:BOOK_42');
   await page.click('#form button[type=submit]');
   await page.waitForFunction(() => document.querySelector('#response').textContent.includes('Mira Holt'));
+
+  // Every handler of the core is listed, and starts its own import.
+  await page.goto(`${base}/#/shop/dataimport`);
+  await page.waitForSelector('#dih-handlers a');
+  assert.deepEqual(await page.locator('#dih-handlers a').allTextContents(),
+    ['/dataimport-books', '/dataimport-branches', '/dataimport-sales']);
+  await page.click('#dih-handlers a:text-is("/dataimport-sales")');
+  await page.waitForSelector('#dih-handlers .active a:text-is("/dataimport-sales")');
+  await page.reload();
+  await page.waitForSelector('#dih-handlers .active a:text-is("/dataimport-sales")');
+  await page.waitForSelector('#dih-start:not([disabled])');
+  const earlier = await page.textContent('#dataimport table').catch(() => '');
+  await page.check('#dih-clean');
+  await page.click('#dih-start');
+  await page.click('#dih-confirm button');
+  await page.waitForFunction(before => document.querySelector('#dih-outcome')?.textContent === 'completed' &&
+    document.querySelector('#dataimport').textContent.includes('Added/Updated: 6 documents') &&
+    document.querySelector('#dataimport table').textContent !== before, earlier);
+  if (process.argv[4]) { await page.screenshot({path: process.argv[4]}); }
 
   // The other core has the same handler but its own, empty, history.
   await page.goto(`${base}/#/shop_client/dataimport`);

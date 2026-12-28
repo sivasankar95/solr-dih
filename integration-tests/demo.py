@@ -35,9 +35,9 @@ def hold(text):
     return p
 
 
-def dih(command, core="shop", **params):
+def dih(command, handler="books", **params):
     body = urllib.parse.urlencode({"command": command, "wt": "json", **params}).encode()
-    with urllib.request.urlopen(f"{SOLR}/{core}/dataimport", body, timeout=120) as r:
+    with urllib.request.urlopen(f"{SOLR}/shop/dataimport-{handler}", body, timeout=120) as r:
         return json.load(r)
 
 
@@ -45,8 +45,8 @@ def delta(**params):
     return dih("delta-import", synchronous="true", **params)
 
 
-def docs(core="shop"):
-    with urllib.request.urlopen(f"{SOLR}/{core}/select?q=*:*&rows=1000&wt=json") as r:
+def docs(core="shop", kind="book"):
+    with urllib.request.urlopen(f"{SOLR}/{core}/select?q=doc_type:{kind}&rows=1000&wt=json") as r:
         found = json.load(r)["response"]["docs"]
     return {d["id"]: {k: v for k, v in d.items() if k != "_version_"} for d in found}
 

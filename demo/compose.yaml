@@ -42,7 +42,7 @@ services:
       - ./csv:/opt/shop/csv:ro
       - solr-data:/var/solr
     healthcheck:
-      test: curl -fsS http://localhost:8983/solr/shop/dataimport
+      test: curl -fsS http://localhost:8983/solr/shop/dataimport-books
       interval: 3s
       retries: 40
   # Runs the same import through the Java library: docker compose run --rm java-client

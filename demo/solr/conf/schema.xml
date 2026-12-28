@@ -3,17 +3,35 @@
   <uniqueKey>id</uniqueKey>
   <field name="id" type="string" indexed="true" stored="true" required="true"/>
   <field name="_version_" type="plong" indexed="false" stored="false" docValues="true"/>
+  <!-- What a document is: book, branch or sale. The IDs start with the type too. -->
+  <field name="doc_type" type="string" indexed="true" stored="true"/>
+  <!-- Shared by books and sales -->
   <field name="title" type="text" indexed="true" stored="true"/>
-  <field name="slug" type="string" indexed="true" stored="true"/>
   <field name="author" type="string" indexed="true" stored="true"/>
+  <!-- Shared by branches and sales -->
+  <field name="branch" type="string" indexed="true" stored="true"/>
+  <field name="branch_name" type="string" indexed="true" stored="true"/>
+  <field name="city" type="string" indexed="true" stored="true"/>
+  <field name="region" type="string" indexed="true" stored="true"/>
+  <!-- Only books -->
+  <field name="slug" type="string" indexed="true" stored="true"/>
   <field name="illustrator" type="string" indexed="true" stored="true"/>
   <field name="narrator" type="string" indexed="true" stored="true"/>
-  <field name="kind" type="string" indexed="true" stored="true"/>
   <field name="catalogue" type="string" indexed="true" stored="true"/>
   <field name="copies_sold" type="pint" indexed="true" stored="true"/>
+  <!-- Only sales -->
+  <field name="edition" type="string" indexed="true" stored="true"/>
+  <field name="format" type="string" indexed="true" stored="true"/>
+  <field name="genre" type="string" indexed="true" stored="true" multiValued="true"/>
+  <field name="sold_at" type="pdate" indexed="true" stored="true"/>
+  <field name="quantity" type="pint" indexed="true" stored="true"/>
+  <field name="amount" type="pdouble" indexed="true" stored="true"/>
+  <field name="note" type="text" indexed="true" stored="true"/>
   <fieldType name="string" class="solr.StrField" docValues="true"/>
   <fieldType name="pint" class="solr.IntPointField" docValues="true"/>
   <fieldType name="plong" class="solr.LongPointField" docValues="true"/>
+  <fieldType name="pdouble" class="solr.DoublePointField" docValues="true"/>
+  <fieldType name="pdate" class="solr.DatePointField" docValues="true"/>
   <fieldType name="text" class="solr.TextField" positionIncrementGap="100">
     <analyzer>
       <tokenizer name="standard"/>

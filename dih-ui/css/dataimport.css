@@ -1,4 +1,7 @@
 .sub-menu .dataimport a { background-image: url( ../../img/ico/document-import.png ); }
+#content #dataimport #dih-handlers { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+#content #dataimport #dih-handlers a { display: block; padding: 6px 12px; border: 1px solid #c0c0c0; color: #333; }
+#content #dataimport #dih-handlers .active a { background: #e8f0fe; border-color: #1a56a8; font-weight: bold; }
 #content #dataimport form { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 16px; }
 #content #dataimport select { width: auto; min-width: 120px; margin-left: 4px; }
 #content #dataimport .check input { width: auto; vertical-align: middle; }

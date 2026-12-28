@@ -3,10 +3,13 @@
     This core has no Dataimport handler in its solrconfig.xml.
   </p>
 
+  <ul id="dih-handlers" ng-show="handlers.length" aria-label="Import handlers of this core">
+    <li ng-repeat="h in handlers" ng-class="{active: h === form.handler}">
+      <a ng-href="#/{{core}}/dataimport?handler={{h}}" aria-current="{{h === form.handler}}">{{h}}</a>
+    </li>
+  </ul>
+
   <form ng-show="handlers.length" ng-submit="submit()">
-    <label>Handler
-      <select id="dih-handler" ng-model="form.handler" ng-options="h for h in handlers" ng-change="selectHandler()"></select>
-    </label>
     <label>Command
       <select id="dih-command" ng-model="form.command" ng-change="changeCommand()">
         <option value="full-import">Full import</option>
@@ -38,8 +41,9 @@
   </p>
 
   <div class="warning" ng-show="confirming" id="dih-confirm">
-    Clean deletes documents from <strong>{{core}}</strong> before importing. Unless the entity
-    limits it, that means every document in the core.
+    Clean deletes documents from <strong>{{core}}</strong> before importing. Unless the import file
+    limits that with <code>preImportDeleteQuery</code>, it means every document in the core, also those
+    of other handlers.
     <span ng-show="form.command === 'delta-import'">A delta import then adds back only what changed.</span>
     <button type="button" ng-click="execute()">Delete and import</button>
     <button type="button" ng-click="confirming = false">Cancel</button>

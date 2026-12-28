@@ -13,10 +13,10 @@ check() { # check <name> <expected> <actual>
 }
 json() { python3 -I -c "import json,sys; d=json.load(sys.stdin); print($1)"; }
 docs() {
-  curl -fsS "$solr/$1/select?q=*:*&sort=id+asc&rows=100&wt=json" |
+  curl -fsS "$solr/$1/select?q=doc_type:book&sort=id+asc&rows=100&wt=json" |
     json "json.dumps([{k:v for k,v in x.items() if k!='_version_'} for x in d['response']['docs']],sort_keys=True,ensure_ascii=False)"
 }
-dih() { curl -fsS "$solr/shop/dataimport" -d wt=json "$@"; }
+dih() { curl -fsS "$solr/shop/dataimport-books" -d wt=json "$@"; }
 
 before=$(sha256sum demo/dih/books.xml)
 expected=$(json 'json.dumps(d,sort_keys=True,ensure_ascii=False)' < integration-tests/expected.json)
@@ -37,7 +37,7 @@ for _ in $(seq 60); do
 done
 check "polling follows the same run" "$id completed" "$(json 'd["run"]["id"]+" "+d["run"]["outcome"]' <<<"$r")"
 
-code() { curl -s -o /dev/null -w '%{http_code}' "$solr/shop/dataimport" "$@"; }
+code() { curl -s -o /dev/null -w '%{http_code}' "$solr/shop/dataimport-books" "$@"; }
 check "XML in a request is refused" 403 "$(code -d command=full-import --data-urlencode 'dataConfig=<x/>')"
 check "another config file is refused" 403 "$(code -d command=full-import -d config=../x.xml)"
 check "responses hide the password" 0 "$(dih | grep -c "${READER_PASSWORD:-demo-reader}" || true)"

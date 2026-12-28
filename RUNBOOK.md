@@ -23,7 +23,7 @@ Dockerfile, an example handler, the Jenkins script and checksums.
    installation, and run `ui/install.sh <Solr>/server/solr-webapp/webapp` once. It stops if Solr's own
    files are not the ones it knows.
 3. Add JDBC drivers for other databases, and your own transformer JARs, to the same `lib` folder.
-4. Entries for the old `DataImportHandler` class work as they are. For a new one, put `handler.xml` into each core's `solrconfig.xml`, with the path that Jenkins already uses.
+4. Entries for the old `DataImportHandler` class work as they are. For a new one, put `handler.xml` into each core's `solrconfig.xml`, with the path that Jenkins already uses. If several imports share a core, give each one an entry, and give each XML a `preImportDeleteQuery` for its own documents. Without it, a clean import deletes everything in the core.
 5. Copy the DIH XML, unchanged, into the core's `conf` folder or the folder in `-Ddih.config.dir`.
 6. Set the values that the XML reads, such as `SOLR_DB_USER` for `${solr.db.user}`. Give Solr a
    database account that can only read.

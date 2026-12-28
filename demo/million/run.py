@@ -56,8 +56,8 @@ def check(name, expected, actual):
     report.append(f"- {name}")
 
 
-def count(core="shop"):
-    return get(f"{core}/select", q="*:*", rows=0)["response"]["numFound"]
+def count(kind="book"):
+    return get("shop/select", q=f"doc_type:{kind}", rows=0)["response"]["numFound"]
 
 
 PART = 100_000  # documents are compared in groups of this many IDs
@@ -118,7 +118,7 @@ def mysql_part(low, high):
         for line in client.stdout:
             values = json.loads(line.replace("\\\\", "\\"))
             d = {k: v for k, v in zip(FIELDS, values) if v is not None}
-            yield {**d, "kind": "book", "catalogue": "Example"}
+            yield {**d, "doc_type": "book", "catalogue": "Example"}
     out = add_up(read())
     if client.wait():
         sys.exit("Reading the expected documents from MySQL failed")
@@ -153,10 +153,9 @@ def examined():
 class Queries(threading.Thread):
     """Searches all the time while an import runs, as visitors would."""
 
-    def __init__(self, core):
+    def __init__(self, handler):
         super().__init__(daemon=True)
-        self.path = f"{core}/select"
-        self.query = "id:SALE_{}" if core == "sales" else "slug:book-{}"
+        self.query = "id:SALE_{}" if handler == "sales" else "slug:book-{}"
         self.times, self.stop = [], threading.Event()
 
     def run(self):
@@ -164,7 +163,7 @@ class Queries(threading.Thread):
         while not self.stop.wait(0.05):
             n += 1
             start = time.perf_counter()
-            get(self.path, q=self.query.format(n * 37 % 10000 + 1), rows=10)
+            get("shop/select", q=self.query.format(n * 37 % 10000 + 1), rows=10)
             self.times.append((time.perf_counter() - start) * 1000)
 
     def result(self):
@@ -179,16 +178,16 @@ class Queries(threading.Thread):
 runs = []
 
 
-def jenkins(name, mode, command, *options, core="shop"):
+def jenkins(name, mode, command, *options, core="shop", handler="books"):
     """Runs an import with the sample Jenkins script, and measures it."""
-    before, queries = examined(), Queries("sales" if core == "sales" else "shop")
+    before, queries = examined(), Queries(handler)
     queries.start()
-    url = f"{SOLR}/{core}/dataimport"
-    r = subprocess.run([str(DEMO / "jenkins/dih-import.sh"), mode, url, command, *options],
+    path = f"{core}/dataimport-{handler}"
+    r = subprocess.run([str(DEMO / "jenkins/dih-import.sh"), mode, f"{SOLR}/{path}", command, *options],
                        capture_output=True, text=True, env={**os.environ, "POLL_SECONDS": "1"})
     if r.returncode:
         sys.exit(f"{name}: {r.stdout}{r.stderr}")
-    while (s := get(f"{core}/dataimport"))["status"] == "busy":
+    while (s := get(path))["status"] == "busy":
         time.sleep(0.2)
     check(f"{name} completes ({mode})", "completed", s["run"]["outcome"])
     ms, m = s["run"]["milliseconds"], s["statusMessages"]
@@ -228,8 +227,8 @@ def interrupted_delta():
                          .replace("overlapSeconds=", 'batchSize="20" overlapSeconds='))
         os.chmod(folder, 0o755)
         compose("up", "-d", "--wait", "solr", env={"DIH_DIR": folder})
-        get("shop/dataimport", command="delta-import")
-        while (s := get("shop/dataimport"))["status"] == "busy":
+        get("shop/dataimport-books", command="delta-import")
+        while (s := get("shop/dataimport-books"))["status"] == "busy":
             if int(s["statusMessages"]["Total Documents Processed"]) >= 2:
                 break
             time.sleep(0.05)
@@ -237,7 +236,7 @@ def interrupted_delta():
         compose("kill", "solr")
     compose("up", "-d", "--wait", "solr")
     check("after the restart, the import is reported as interrupted", "interrupted",
-          get("shop/dataimport")["run"]["outcome"])
+          get("shop/dataimport-books")["run"]["outcome"])
 
 
 def plans(since):
@@ -291,7 +290,7 @@ def main():
                         f" OR author_id IN ({','.join(authors)})"
                         f" OR illustrator_id IN ({','.join(illustrators)})").split()
     check("the changed people have many books", True, int(written) > 400)
-    since = get("shop/dataimport")["checkpoints"]["book.cutoff"]
+    since = get("shop/dataimport-books")["checkpoints"]["book.cutoff"]
     s = jenkins("Delta: 300 books, 8 people, 20 removals", "poll", "delta-import")
     check("it writes and removes exactly the books that these changes reach",
           f"Indexing completed. Added/Updated: {written} documents. Deleted {gone} documents.",
@@ -333,7 +332,7 @@ machine, where MySQL, Solr and the checks shared the processor. They are not a p
 
 {machine()}
 - {books:,} books and {people:,} people, loaded in {seconds} seconds. MySQL's files have {int(stored):,} MB,
-  and the index of the core shop has {int(size):,} MB.
+  and the index has {int(size):,} MB.
 - Rows are streamed (`batchSize="-1"`). Deltas read 500 keys at a time, with 120 seconds of overlap.
 
 ## Imports

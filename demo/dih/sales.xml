@@ -41,9 +41,10 @@
             dataSource="files"
             processor="LineEntityProcessor"
             url="sales.csv"
+            preImportDeleteQuery="doc_type:sale"
             skipLineRegex="^sale_id,"
             transformer="script:parse,TemplateTransformer">
-      <field column="kind" template="sale"/>
+      <field column="doc_type" template="sale"/>
 
       <entity name="edition"
               dataSource="db"

@@ -11,8 +11,8 @@
           <name>HANDLER</name>
           <choices class="java.util.Arrays$ArrayList">
             <a class="string-array">
-              <string>dataimport</string>
-              <string>dataimport-archive</string>
+              <string>dataimport-books</string>
+              <string>dataimport-sales</string>
             </a>
           </choices>
         </hudson.model.ChoiceParameterDefinition>

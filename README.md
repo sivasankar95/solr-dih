@@ -11,15 +11,15 @@ Needs Java 21 or later and Docker with Compose.
 ./mvnw package
 docker compose -f demo/compose.yaml up -d --build --wait
 bash integration-tests/run.sh
-python3 integration-tests/csv_import.py # the CSV file with its lookups in MySQL
+python3 integration-tests/one_core.py  # books, branches and sales from a CSV file, side by side in one core
 python3 integration-tests/delta.py     # deltas and recovery; restarts the demo's Solr
 python3 integration-tests/jenkins.py   # the three Jenkins modes, previews and limits
 python3 integration-tests/secured.py   # permissions and cleanup defaults; needs Playwright
 bash integration-tests/package.sh       # installs the package on a clean Solr
 ```
 
-The first two lines are enough to try it. Then open http://localhost:8983/solr/#/shop/dataimport, or
-`sales` instead of `shop` for the CSV import. Set `SOLR_PORT` if 8983 is taken.
+The first two lines are enough to try it. Then open http://localhost:8983/solr/#/shop/dataimport
+and choose one of the three import handlers. Set `SOLR_PORT` if 8983 is taken.
 [demo/README.md](demo/README.md) shows how to import and search in the Admin UI.
 
 Stop it with `docker compose -f demo/compose.yaml down`. Add `-v` to delete the demo data too, which
@@ -35,10 +35,10 @@ Installing, daily operation, moving from Solr 8 and going back are in [RUNBOOK.m
 | `dih-jdbc` | JDBC connections and streaming reads. |
 | `dih-compat` | Runs transformers, scripts, functions and listeners written for Solr 8. |
 | `dih-solrj` | Runs an import from any Java application. `DihCli` is a working example. |
-| `dih-solr-plugin` | The `/dataimport` request handler. |
-| `dih-ui` | The Dataimport screen, and the script that adds it to Solr's Admin UI. |
-| `demo` | MySQL, a CSV file, Solr and the DIH XML of two imports. [How to try it](demo/README.md). |
-| `demo/million` | The same demo with ten million documents from each import, its checks, and measured results for the [database](demo/million/results.md) and the [CSV file](demo/million/sales-results.md). |
+| `dih-solr-plugin` | The request handler. A core can have several, such as `/dataimport-books` and `/dataimport-sales`. |
+| `dih-ui` | The Dataimport screen, which lists every import handler of a core, and the script that adds it to Solr's Admin UI. |
+| `demo` | MySQL, a CSV file, Solr and the DIH XML of three imports into one core. [How to try it](demo/README.md). |
+| `demo/million` | The same demo with ten million books and ten million sales in one core, its checks, and measured results for the [database](demo/million/results.md) and the [CSV file](demo/million/sales-results.md). |
 | `package` | Builds the archive to install. |
 | `integration-tests` | Checks against the running demo. `parity` compares with Solr 8.11.4. |
 
@@ -133,9 +133,9 @@ Existing requests to the handler's address keep working, with GET or POST. `demo
 is a ready shell step for all three ways of working, with exit codes that Jenkins understands:
 
 ```
-dih-import.sh trigger http://localhost:8983/solr/shop/dataimport delta-import
-dih-import.sh poll    http://localhost:8983/solr/shop/dataimport delta-import
-dih-import.sh wait    http://localhost:8983/solr/shop/dataimport full-import clean=true
+dih-import.sh trigger http://localhost:8983/solr/shop/dataimport-books delta-import
+dih-import.sh poll    http://localhost:8983/solr/shop/dataimport-books delta-import
+dih-import.sh wait    http://localhost:8983/solr/shop/dataimport-books full-import clean=true
 ```
 
 Use `poll` for scheduled jobs. The script needs only Bash, `curl` and standard tools. `demo/jenkins/job-config.xml`

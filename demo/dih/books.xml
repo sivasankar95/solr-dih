@@ -11,6 +11,7 @@
   <document>
     <entity name="book"
             pk="id"
+            preImportDeleteQuery="doc_type:book"
             transformer="TemplateTransformer,DateFormatTransformer"
             query="SELECT CONCAT('BOOK_', b.id) AS id,
                           b.title,
@@ -35,7 +36,7 @@
       <field column="illustrator" name="illustrator"/>
       <field column="narrator" name="narrator"/>
       <field column="copies_sold" name="copies_sold"/>
-      <field column="kind" template="book"/>
+      <field column="doc_type" template="book"/>
       <field column="catalogue" template="Example"/>
     </entity>
   </document>

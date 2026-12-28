@@ -10,7 +10,7 @@ import urllib.request
 from demo import (ROOT, SOLR, check, completes, cutoff, delta, dih, docs, lock, restore, sql, update,
                   wait_until_blocked)
 
-URL = f"{SOLR}/shop/dataimport"
+URL = f"{SOLR}/shop/dataimport-books"
 
 
 def job(mode, command, *options, **env):

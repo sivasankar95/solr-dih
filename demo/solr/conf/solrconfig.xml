@@ -10,10 +10,22 @@
     </autoCommit>
   </updateHandler>
   <requestHandler name="/select" class="solr.SearchHandler"/>
-  <requestHandler name="/dataimport" class="io.solrdih.plugin.DihRequestHandler">
+  <!-- One import for each type of document. All of them write to this core, and each XML file limits
+       its clean step to its own type. -->
+  <requestHandler name="/dataimport-books" class="io.solrdih.plugin.DihRequestHandler">
     <lst name="defaults">
       <str name="config">books.xml</str>
       <str name="deltaRules">books.delta.xml</str>
+    </lst>
+  </requestHandler>
+  <requestHandler name="/dataimport-branches" class="io.solrdih.plugin.DihRequestHandler">
+    <lst name="defaults">
+      <str name="config">branches.xml</str>
+    </lst>
+  </requestHandler>
+  <requestHandler name="/dataimport-sales" class="io.solrdih.plugin.DihRequestHandler">
+    <lst name="defaults">
+      <str name="config">sales.xml</str>
     </lst>
   </requestHandler>
 </config>

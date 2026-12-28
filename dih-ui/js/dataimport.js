@@ -74,14 +74,13 @@ solrAdminApp.controller('DataimportController', function($scope, $http, $routePa
       fail(r);
     });
   };
-  $scope.selectHandler = function() {
-    $scope.form.entity = '';
-    $scope.state = $scope.config = null;
+  function selectHandler(name) {
+    $scope.form.handler = name;
     $scope.cleansByDefault = cleans[$scope.form.handler];
     $scope.fixedClean = fixedClean[$scope.form.handler];
     $scope.form.clean = $scope.fixedClean === true;
     $scope.refresh();
-  };
+  }
   $scope.execute = function() {
     $scope.confirming = false;
     var params = {command: $scope.form.command, clean: $scope.form.clean, commit: $scope.form.commit, optimize: $scope.form.optimize};
@@ -114,8 +113,9 @@ solrAdminApp.controller('DataimportController', function($scope, $http, $routePa
     });
     $scope.loaded = true;
     if ($scope.handlers.length) {
-      $scope.form.handler = $scope.handlers[0];
-      $scope.selectHandler();
+      // The address names the handler, so that each one can be linked to and survives a reload.
+      var asked = $scope.handlers.indexOf($routeParams.handler);
+      selectHandler($scope.handlers[Math.max(asked, 0)]);
     }
   }, fail);
 });

@@ -14,6 +14,6 @@ services:
     ports: ["127.0.0.1:${SECURED_PORT:-8984}:8983"]
     volumes: ["./dih:/opt/shop/dih:ro", "../integration-tests/secured:/secured:ro"]
     healthcheck:
-      test: curl -fsS -u reader:SolrRocks http://localhost:8983/solr/shop/dataimport
+      test: curl -fsS -u reader:SolrRocks http://localhost:8983/solr/shop/dataimport-books
       interval: 3s
       retries: 40

@@ -21,7 +21,7 @@ const {chromium} = require('playwright');
   assert.equal((await answer).status(), 403);
   assert.equal(await page.textContent('#dih-outcome').catch(() => outcome), outcome);
   await page.goto(`${base}/#/shop/dataimport`);
-  await page.selectOption('#dih-handler', {label: '/dataimport-solr8'});
+  await page.click('#dih-handlers a:text-is("/dataimport-solr8")');
   await page.waitForSelector('#dih-fixed', {state: 'visible'});
   assert.match(await page.textContent('#dih-fixed'), /fix Clean to false/);
   assert.equal(await page.isDisabled('#dih-clean'), true);

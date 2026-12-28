@@ -1,4 +1,4 @@
-# The demo with ten million documents from each import, next to the small one: its own containers and volumes, port 8985.
+# The demo with ten million books and ten million sales, next to the small one: its own containers and volumes, port 8985.
 #   docker compose -f demo/compose.yaml -f demo/million/compose.yaml up -d --build --wait
 # BOOKS and SALES set the sizes: put BOOKS=10000 SALES=10000 before it for a quick version.
 # Paths start at the demo folder.

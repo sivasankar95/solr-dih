@@ -34,37 +34,41 @@ def permissions():
     for command, allowed in {"status": 200, "show-config": 200, "full-import": 403, "import": 403,
                              "delta-import": 403, "abort": 403, "reload-config": 403}.items():
         check(f"reader: {command}", (allowed, allowed),
-              (call("reader", "/dataimport", {"command": command})[0],
-               call("reader", f"/dataimport?command={command}")[0]))
-    check("reader: preview", 403, call("reader", "/dataimport?command=full-import&debug=true")[0])
+              (call("reader", "/dataimport-books", {"command": command})[0],
+               call("reader", f"/dataimport-books?command={command}")[0]))
+    check("reader: preview", 403, call("reader", "/dataimport-books?command=full-import&debug=true")[0])
     for name, args in {
-            "a JSON body": ("/dataimport", '{"params": {"command": "full-import"}}', "application/json"),
-            "a json parameter": ("/dataimport", {"json": '{"params": {"command": "full-import"}}'}),
-            "a second command": ("/dataimport?command=status&command=full-import",),
+            "a JSON body": ("/dataimport-books", '{"params": {"command": "full-import"}}', "application/json"),
+            "a json parameter": ("/dataimport-books", {"json": '{"params": {"command": "full-import"}}'}),
+            "a second command": ("/dataimport-books?command=status&command=full-import",),
     }.items():
         call("reader", *args)
         check(f"reader: {name} starts nothing", None,
-              call("reader", "/dataimport")[1].get("run"))
+              call("reader", "/dataimport-books")[1].get("run"))
     check("admin: full-import", "completed",
-          call("admin", "/dataimport", {"command": "full-import", "synchronous": "true"})[1]
+          call("admin", "/dataimport-books", {"command": "full-import", "synchronous": "true"})[1]
           ["run"]["outcome"])
 
 
 def cleanup():
-    """Whether a document of another type survives each way to start an import."""
+    """Whether a book that MySQL does not have survives each way to start an import. A document of
+    another type always must."""
     def survives(handler, **params):
-        call("admin", "/update?commit=true", '[{"id": "OTHER_1", "kind": "x"}]',
+        call("admin", "/update?commit=true",
+             '[{"id": "BOOK_OLD", "doc_type": "book"}, {"id": "OTHER_1", "doc_type": "sale"}]',
              "application/json")
         r = call("admin", handler, {"synchronous": "true", **params})[1]
         check("  the import", "completed", r["run"]["outcome"])
-        found = call("admin", "/select?q=id:OTHER_1")[1]["response"]["numFound"]
-        return found == 1
+        found = [d["id"] for d in call("admin", "/select?q=id:(BOOK_OLD OTHER_1)"
+                                       .replace(" ", "+"))[1]["response"]["docs"]]
+        check("  keeps the other type", True, "OTHER_1" in found)
+        return "BOOK_OLD" in found
 
     full, inc = {"command": "full-import"}, {"command": "delta-import"}
-    check("the default full import cleans", False, survives("/dataimport", **full))
-    check("clean=false keeps other documents", True, survives("/dataimport", **full, clean="false"))
-    check("import keeps other documents", True, survives("/dataimport", command="import"))
-    check("a delta keeps other documents", True, survives("/dataimport", **inc))
+    check("the default full import cleans", False, survives("/dataimport-books", **full))
+    check("clean=false keeps other documents", True, survives("/dataimport-books", **full, clean="false"))
+    check("import keeps other documents", True, survives("/dataimport-books", command="import"))
+    check("a delta keeps other documents", True, survives("/dataimport-books", **inc))
     check("a handler can keep them by default", True, survives("/dataimport-keep", **full))
     check("a request overrides the handler", False, survives("/dataimport-keep", **full, clean="true"))
     for c in (full, inc):
@@ -78,7 +82,7 @@ def side_by_side():
     """Handlers with the class name from Solr 8 run next to others, as they did there."""
     locked = lock(6)
     start = {"command": "full-import"}
-    first = call("admin", "/dataimport", start)[1]
+    first = call("admin", "/dataimport-books", start)[1]
     second = call("admin", "/dataimport-solr8", start)[1]
     check("a Solr 8 handler starts next to another import", ("", ""),
           (first["importResponse"], second["importResponse"]))
@@ -87,7 +91,7 @@ def side_by_side():
     check("and a new handler still waits its turn", "A command is still running...",
           call("admin", "/dataimport-keep", start)[1]["importResponse"])
     locked.wait()
-    for handler in ("/dataimport", "/dataimport-solr8"):
+    for handler in ("/dataimport-books", "/dataimport-solr8"):
         while (r := call("admin", handler)[1])["status"] == "busy":
             time.sleep(0.3)
         check(f"{handler} completed", "completed", r["run"]["outcome"])
@@ -98,7 +102,7 @@ def unfinished_clean_import():
     old = "/dataimport-old"
     full = {"command": "full-import", "clean": "true", "synchronous": "true"}
     delta = {"command": "delta-import", "synchronous": "true"}
-    found = lambda: call("admin", "/select?q=*:*&rows=0")[1]["response"]["numFound"]
+    found = lambda: call("admin", "/select?q=doc_type:book&rows=0")[1]["response"]["numFound"]
     check("a Solr 8 handler imports", "completed", call("admin", old, full)[1]["run"]["outcome"])
     check("  all books", 3, found())
 

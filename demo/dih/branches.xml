@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The branches, from two tables. The sub-entity runs its query again for each branch, which is fine
+     for a small table. sales.xml shows the same lookup with a cache. -->
+<dataConfig>
+  <dataSource type="JdbcDataSource"
+              driver="com.mysql.cj.jdbc.Driver"
+              url="jdbc:mysql://${solr.db.host}:3306/${solr.db.name}?connectionTimeZone=UTC"
+              user="${solr.db.user}"
+              password="${solr.db.password}"/>
+  <document>
+    <entity name="branch"
+            preImportDeleteQuery="doc_type:branch"
+            transformer="TemplateTransformer"
+            query="SELECT code AS branch, name AS branch_name, city, region_id FROM branch">
+      <field column="id" template="BRANCH_${branch.branch}"/>
+      <field column="doc_type" template="branch"/>
+      <entity name="region"
+              query="SELECT name AS region FROM region WHERE id = ${branch.region_id}"/>
+    </entity>
+  </document>
+</dataConfig>

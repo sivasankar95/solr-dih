@@ -2,7 +2,7 @@
 # Runs a DIH import from a Jenkins "Execute shell" step.
 #
 #   dih-import.sh <trigger|poll|wait> <handler url> <full-import|delta-import> [name=value ...]
-#   dih-import.sh poll http://localhost:8983/solr/shop/dataimport delta-import
+#   dih-import.sh poll http://localhost:8983/solr/shop/dataimport-books delta-import
 #
 # trigger  starts the import and returns
 # poll     starts it and asks every POLL_SECONDS (default 5) how that same run is doing
