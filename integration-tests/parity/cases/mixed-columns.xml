@@ -1,0 +1,11 @@
+<dataConfig>
+  <dataSource type="JdbcDataSource" driver="com.mysql.cj.jdbc.Driver" url="jdbc:mysql://${parity.db.host}:3306/${parity.db.name}?zeroDateTimeBehavior=convertToNull&amp;sessionVariables=group_concat_max_len=100000,time_zone='-00:00'&amp;useSSL=false&amp;allowPublicKeyRetrieval=true" user="${parity.db.user}" password="${parity.db.pass}"/>
+  <document name="notices"><entity name="notice" pk="Notice_ID" transformer="TemplateTransformer,DateFormatTransformer,RegexTransformer" query="SELECT concat('notice-', c.id) AS Notice_id, REPLACE(c.name,'\\\'','\'') AS name_s, (SELECT GROUP_CONCAT(t.tag ORDER BY t.rank_no) FROM tag t WHERE t.item_id = c.id) AS tag_list, c.empty_day, c.made, c.made AS made_s, c.id/2 AS half_s FROM notice c LEFT JOIN region_view v ON v.id = c.id">
+    <field column="Notice_id" name="id"/>
+    <field column="tags_ss" sourceColName="tag_list" splitBy=","/>
+        <field column="empty_day" name="empty_s"/>
+    <field column="made" name="made_dt" dateTimeFormat="yyyy-MM-dd'T'HH:mm:ss"/>
+    <field column="text_s" template="made ${notice.made_s}"/>
+    <field column="kind_s" template="Notice"/>
+  </entity></document>
+</dataConfig>

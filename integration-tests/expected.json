@@ -1,0 +1,10 @@
+[
+  {"id": "BOOK_42", "title": "The Quiet Harbour", "slug": "the-quiet-harbour",
+   "author": "Mira Holt", "narrator": "Léa Fontaine",
+   "kind": "book", "catalogue": "Example", "copies_sold": 950},
+  {"id": "BOOK_43", "title": "山の図書館", "slug": "mountain-library",
+   "kind": "book", "catalogue": "Example", "copies_sold": 120},
+  {"id": "BOOK_44", "title": "Harbour Lights", "slug": "harbour-lights",
+   "author": "Mira Holt",
+   "kind": "book", "catalogue": "Example", "copies_sold": 300}
+]

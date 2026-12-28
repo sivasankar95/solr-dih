@@ -1,0 +1,10 @@
+{
+  "cache-old": "Solr 8.11.4 no longer had CachedSqlEntityProcessor. It works here, for XML from older versions.",
+  "cache-query": "Without a key, Solr 8 reused the first parent's cached rows for every parent. Here each query has its own rows.",
+  "cache-template": "Each time Solr 8 used a cached row again, a template with a field of its own added its value once more, so later documents had a,b,a,b. Here every document has it once.",
+  "child-skip": "After a skipped document, Solr 8 lost the child rows of the next one. Here they are kept.",
+  "csv-missing-file": "When the file is missing, Solr 8 with onError=\"continue\" emptied the index and reported success. Here the import fails before it deletes anything.",
+  "java-map-child": "After a failed child transformer, Solr 8 mixed the next row into the failed document. Here only the failed document is dropped.",
+  "types": "Solr 8 with Connector/J 8.0.28 refused documents with a DATETIME column in a date field. Here they are indexed.",
+  "unknown-variable": "A variable without a period that is not defined made Solr 8 fail. Here it is empty, like every other unknown variable."
+}

@@ -1,0 +1,6 @@
+<dataConfig>
+  <dataSource driver="com.mysql.jdbc.Driver" url="jdbc:mysql://mysql:3306/parity?serverTimezone=UTC&amp;useSSL=false&amp;allowPublicKeyRetrieval=true" user="root" password="parity"/>
+  <dataSource name="h2" driver="org.h2.Driver" url="jdbc:h2:mem:parity;DATABASE_TO_UPPER=FALSE;CASE_INSENSITIVE_IDENTIFIERS=TRUE;INIT=RUNSCRIPT FROM '/parity/h2.sql'"/>
+  <script>function unused(r) { return r; }</script>
+  <document><entity name="p" custom="x${p.id}" transformer="com.example.legacy.ContextStyle" query="SELECT id, title FROM item ORDER BY id"><field column="title" name="title_s" mine="M"/></entity></document>
+</dataConfig>

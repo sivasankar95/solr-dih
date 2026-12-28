@@ -1,0 +1,4 @@
+<dataConfig>
+  <dataSource driver="com.mysql.jdbc.Driver" url="jdbc:mysql://mysql:3306/parity?serverTimezone=UTC&amp;useSSL=false&amp;allowPublicKeyRetrieval=true" user="root" password="parity" convertType="true"/>
+  <document><entity name="p" query="SELECT id, a_tiny AS tiny_s, a_big AS big_s, a_dec AS dec_long, a_dbl AS dbl_s, a_dt AS dt_dt FROM types"/></document>
+</dataConfig>

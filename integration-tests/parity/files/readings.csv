@@ -1,0 +1,8 @@
+code,station,note,region,celsius,day
+R1,North Hill,"Rain, heavy",coast,12.50,2026-01-02T03:04:05Z
+R2,Low Bridge,"Fog ""dense"" très tôt",valley,9,2026-02-03T00:00:00Z
+
+R3,Unknown,Plain,none,5,2026-03-04T00:00:00Z
+R4,North Hill,Bad day,coast,5,yesterday
+R5,North Hill,Bad reading,coast,cold,2026-03-04T00:00:00Z
+R6,Low Bridge,Last,valley,25,2026-03-04T00:00:00Z

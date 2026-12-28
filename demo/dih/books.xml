@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- A Data Import Handler file as Solr 8 used it. It has a deletedPkQuery with a mistake on purpose:
+     books.delta.xml supplies working SQL without changing this file. -->
+<dataConfig>
+  <dataSource type="JdbcDataSource"
+              driver="com.mysql.jdbc.Driver"
+              url="jdbc:mysql://${solr.db.host}:3306/${solr.db.name}?zeroDateTimeBehavior=convertToNull&amp;connectionTimeZone=UTC&amp;sessionVariables=group_concat_max_len=100000"
+              user="${solr.db.user}"
+              password="${solr.db.password}"
+              batchSize="-1"/>
+  <document>
+    <entity name="book"
+            pk="id"
+            transformer="TemplateTransformer,DateFormatTransformer"
+            query="SELECT CONCAT('BOOK_', b.id) AS id,
+                          b.title,
+                          b.slug,
+                          (SELECT p.name FROM person p
+                            WHERE p.id = b.author_id AND p.listed = 1) AS author,
+                          (SELECT p.name FROM person p
+                            WHERE p.id = b.illustrator_id AND p.listed = 1) AS illustrator,
+                          (SELECT p.name FROM person p
+                            WHERE p.id = b.narrator_id AND p.listed = 1) AS narrator,
+                          b.copies_sold
+                     FROM book b
+                    WHERE b.in_print = 1"
+            deletedPkQuery="SELECT CONCAT('BOOK_', id) AS id
+                              FROM book
+                             WHERE in_print = 0
+                               AND AND updated_at &gt; '${dataimporter.last_index_time}'">
+      <field column="id" name="id"/>
+      <field column="title" name="title"/>
+      <field column="slug" name="slug"/>
+      <field column="author" name="author"/>
+      <field column="illustrator" name="illustrator"/>
+      <field column="narrator" name="narrator"/>
+      <field column="copies_sold" name="copies_sold"/>
+      <field column="kind" template="book"/>
+      <field column="catalogue" template="Example"/>
+    </entity>
+  </document>
+</dataConfig>

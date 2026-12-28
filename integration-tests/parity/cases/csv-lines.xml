@@ -1,0 +1,5 @@
+<dataConfig>
+  <dataSource type="JdbcDataSource" driver="com.mysql.cj.jdbc.Driver" url="jdbc:mysql://${parity.db.host}:3306/${parity.db.name}?zeroDateTimeBehavior=convertToNull&amp;sessionVariables=group_concat_max_len=100000,time_zone='-00:00'&amp;useSSL=false&amp;allowPublicKeyRetrieval=true" user="${parity.db.user}" password="${parity.db.pass}"/>
+  <dataSource name="Files" type="FileDataSource" basePath="/parity/files" encoding="ISO-8859-1"/>
+  <document><entity name="p" processor="LineEntityProcessor" dataSource="Files" url="${dataimporter.request.greeting}.txt" acceptLineRegex="^[a-z]" skipLineRegex="skip" transformer="RegexTransformer"><field column="id" sourceColName="rawLine" regex="^([a-z0-9]+) .*$"/><field column="title_s" sourceColName="rawLine" regex="^[a-z0-9]+ (.*)$"/></entity></document>
+</dataConfig>

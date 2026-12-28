@@ -1,0 +1,105 @@
+#!/usr/bin/env python3
+"""Checks permissions and cleanup defaults. Starts a second Solr next to the running demo."""
+import base64
+import json
+import os
+import subprocess
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+
+from demo import COMPOSE, ROOT, check, lock, sql
+
+FILES = [*COMPOSE, "-f", str(ROOT / "integration-tests/secured/compose.yaml")]
+SOLR = f"http://localhost:{os.environ.get('SECURED_PORT', 8984)}/solr/shop"
+
+
+def call(user, path, data=None, kind="application/x-www-form-urlencoded"):
+    """Returns the HTTP code and the answer."""
+    login = base64.b64encode(f"{user}:SolrRocks".encode()).decode()
+    if isinstance(data, dict):
+        data = urllib.parse.urlencode(data)
+    request = urllib.request.Request(SOLR + path, data.encode() if data else None,
+                                     {"Authorization": f"Basic {login}", "Content-Type": kind})
+    try:
+        with urllib.request.urlopen(request, timeout=60) as r:
+            text = r.read().decode()
+            return r.status, json.loads(text) if text.startswith("{") else text
+    except urllib.error.HTTPError as e:
+        return e.code, None
+
+
+def permissions():
+    for command, allowed in {"status": 200, "show-config": 200, "full-import": 403, "import": 403,
+                             "delta-import": 403, "abort": 403, "reload-config": 403}.items():
+        check(f"reader: {command}", (allowed, allowed),
+              (call("reader", "/dataimport", {"command": command})[0],
+               call("reader", f"/dataimport?command={command}")[0]))
+    check("reader: preview", 403, call("reader", "/dataimport?command=full-import&debug=true")[0])
+    for name, args in {
+            "a JSON body": ("/dataimport", '{"params": {"command": "full-import"}}', "application/json"),
+            "a json parameter": ("/dataimport", {"json": '{"params": {"command": "full-import"}}'}),
+            "a second command": ("/dataimport?command=status&command=full-import",),
+    }.items():
+        call("reader", *args)
+        check(f"reader: {name} starts nothing", None,
+              call("reader", "/dataimport")[1].get("run"))
+    check("admin: full-import", "completed",
+          call("admin", "/dataimport", {"command": "full-import", "synchronous": "true"})[1]
+          ["run"]["outcome"])
+
+
+def cleanup():
+    """Whether a document of another type survives each way to start an import."""
+    def survives(handler, **params):
+        call("admin", "/update?commit=true", '[{"id": "OTHER_1", "kind": "x"}]',
+             "application/json")
+        r = call("admin", handler, {"synchronous": "true", **params})[1]
+        check("  the import", "completed", r["run"]["outcome"])
+        found = call("admin", "/select?q=id:OTHER_1")[1]["response"]["numFound"]
+        return found == 1
+
+    full, inc = {"command": "full-import"}, {"command": "delta-import"}
+    check("the default full import cleans", False, survives("/dataimport", **full))
+    check("clean=false keeps other documents", True, survives("/dataimport", **full, clean="false"))
+    check("import keeps other documents", True, survives("/dataimport", command="import"))
+    check("a delta keeps other documents", True, survives("/dataimport", **inc))
+    check("a handler can keep them by default", True, survives("/dataimport-keep", **full))
+    check("a request overrides the handler", False, survives("/dataimport-keep", **full, clean="true"))
+    for c in (full, inc):
+        check(f"nothing overrides a fixed clean=false: {c['command']}", True,
+              survives("/dataimport-solr8", **c, clean="true"))
+    check("allowGet=false refuses GET", 403, call("admin", "/dataimport-keep?command=full-import")[0])
+    check("but not for status", 200, call("admin", "/dataimport-keep?command=status")[0])
+
+
+def side_by_side():
+    """Handlers with the class name from Solr 8 run next to others, as they did there."""
+    locked = lock(6)
+    start = {"command": "full-import"}
+    first = call("admin", "/dataimport", start)[1]
+    second = call("admin", "/dataimport-solr8", start)[1]
+    check("a Solr 8 handler starts next to another import", ("", ""),
+          (first["importResponse"], second["importResponse"]))
+    check("but not next to its own", "A command is still running...",
+          call("admin", "/dataimport-solr8", start)[1]["importResponse"])
+    check("and a new handler still waits its turn", "A command is still running...",
+          call("admin", "/dataimport-keep", start)[1]["importResponse"])
+    locked.wait()
+    for handler in ("/dataimport", "/dataimport-solr8"):
+        while (r := call("admin", handler)[1])["status"] == "busy":
+            time.sleep(0.3)
+        check(f"{handler} completed", "completed", r["run"]["outcome"])
+
+
+if __name__ == "__main__":
+    subprocess.run([*FILES, "up", "-d", "--wait", "solr-secured"], check=True, capture_output=True)
+    try:
+        permissions()
+        cleanup()
+        side_by_side()
+        subprocess.run(["node", str(ROOT / "integration-tests/admin-ui-reader.cjs")], check=True)
+    finally:
+        subprocess.run([*FILES, "rm", "-sfv", "solr-secured"], capture_output=True)
+    print("All permission checks passed")

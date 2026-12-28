@@ -1,0 +1,4 @@
+<dataConfig>
+  <dataSource type="JdbcDataSource" driver="com.mysql.cj.jdbc.Driver" url="jdbc:mysql://${parity.db.host}:3306/${parity.db.name}?zeroDateTimeBehavior=convertToNull&amp;sessionVariables=group_concat_max_len=100000,time_zone='-00:00'&amp;useSSL=false&amp;allowPublicKeyRetrieval=true" user="${parity.db.user}" password="${parity.db.pass}"/>
+  <document><entity name="p" query="CALL several_results()"/></document>
+</dataConfig>

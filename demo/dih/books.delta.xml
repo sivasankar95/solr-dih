@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Finds the books that an incremental import must refresh. books.xml has no deltaQuery and its
+     deletedPkQuery is not valid SQL, so this file replaces both.
+
+     The document mapping is not repeated: ${dih.query} is the query from books.xml, and must end
+     inside its WHERE clause.
+
+     ${dih.since}   the last successful cutoff minus overlapSeconds
+     ${dih.cutoff}  the database time when this import started
+     ${dih.keys}    one batch of changed keys -->
+<deltaRules version="1">
+  <entity name="book" idColumn="id" idTemplate="BOOK_${dih.key}"
+          overlapSeconds="120">
+    <!-- Must use the same time zone as updated_at. -->
+    <cutoffQuery>SELECT DATE_FORMAT(UTC_TIMESTAMP(), '%Y-%m-%d %H:%i:%s')</cutoffQuery>
+    <!-- Books that changed, and every book of a person who changed. -->
+    <changedKeys><![CDATA[
+      SELECT b.id FROM book b
+       WHERE b.updated_at >= '${dih.since}' AND b.updated_at < '${dih.cutoff}'
+      UNION
+      SELECT b.id FROM person p JOIN book b ON b.author_id = p.id
+       WHERE p.updated_at >= '${dih.since}' AND p.updated_at < '${dih.cutoff}'
+      UNION
+      SELECT b.id FROM person p JOIN book b ON b.illustrator_id = p.id
+       WHERE p.updated_at >= '${dih.since}' AND p.updated_at < '${dih.cutoff}'
+      UNION
+      SELECT b.id FROM person p JOIN book b ON b.narrator_id = p.id
+       WHERE p.updated_at >= '${dih.since}' AND p.updated_at < '${dih.cutoff}'
+    ]]></changedKeys>
+    <!-- A key that returns no row here, such as a book out of print, is deleted from Solr. -->
+    <rows>${dih.query} AND b.id IN (${dih.keys})</rows>
+  </entity>
+</deltaRules>

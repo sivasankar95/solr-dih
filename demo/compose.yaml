@@ -1,0 +1,72 @@
+name: shop-dih
+services:
+  mysql:
+    image: ${MYSQL_IMAGE:-mysql:8.4}
+    environment:
+      MYSQL_DATABASE: shop
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-demo-root}
+      READER_PASSWORD: &reader ${READER_PASSWORD:-demo-reader}
+      SEEDER_PASSWORD: ${SEEDER_PASSWORD:-demo-seeder}
+      TZ: UTC
+    # MySQL runs its setup files from a copy. Docker Desktop on a Mac can refuse to run a script
+    # straight from a shared folder.
+    entrypoint:
+      - bash
+      - -c
+      - 'cp /demo-sql/* /docker-entrypoint-initdb.d/ && chmod 644 /docker-entrypoint-initdb.d/* && exec docker-entrypoint.sh "$$@"'
+      - mysql-setup
+    command: [mysqld]
+    volumes:
+      - ./mysql:/demo-sql:ro
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      # TCP, because the server that runs the init scripts listens only on a socket.
+      test: mysqladmin ping -h127.0.0.1 -usolr_reader -p$$READER_PASSWORD
+      interval: 3s
+      retries: 60
+  solr:
+    image: shop-solr:dev
+    build: { context: .., dockerfile: demo/Dockerfile }
+    depends_on:
+      mysql: { condition: service_healthy }
+    environment: &solr-env
+      SOLR_DB_HOST: mysql
+      SOLR_DB_NAME: shop
+      SOLR_DB_USER: solr_reader
+      SOLR_DB_PASSWORD: *reader
+      SOLR_OPTS: -Ddih.config.dir=/opt/shop/dih
+    ports:
+      - "127.0.0.1:${SOLR_PORT:-8983}:8983"
+    volumes:
+      - ${DIH_DIR:-./dih}:/opt/shop/dih:ro
+      - solr-data:/var/solr
+    healthcheck:
+      test: curl -fsS http://localhost:8983/solr/shop/dataimport
+      interval: 3s
+      retries: 40
+  # Runs the same import through the Java library: docker compose run --rm java-client
+  java-client:
+    image: shop-solr:dev
+    profiles: [client]
+    depends_on:
+      solr: { condition: service_healthy }
+    environment: *solr-env
+    volumes:
+      - ./dih:/opt/shop/dih:ro
+      - client-state:/var/solr
+    entrypoint:
+      - java
+      - -cp
+      - /opt/solr/lib/*:/opt/solr/server/solr-webapp/webapp/WEB-INF/lib/*:/opt/solr/server/lib/ext/*
+      - io.solrdih.solrj.DihCli
+    command:
+      - full
+      - /opt/shop/dih/books.xml
+      - http://solr:8983/solr
+      - shop_client
+      - /var/solr/client.properties
+      - /opt/shop/dih/books.delta.xml
+volumes:
+  mysql-data:
+  solr-data:
+  client-state:

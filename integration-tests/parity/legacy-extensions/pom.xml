@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Not part of the main build: it stands for old code, compiled against the real Solr 8.11.4. -->
+<project xmlns="http://maven.apache.org/POM/4.0.0">
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>com.example.legacy</groupId>
+  <artifactId>legacy-extensions</artifactId>
+  <version>1</version>
+  <properties>
+    <maven.compiler.release>8</maven.compiler.release>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+  </properties>
+  <dependencies>
+    <dependency><groupId>org.apache.solr</groupId><artifactId>solr-dataimporthandler</artifactId><version>8.11.4</version><scope>provided</scope></dependency>
+    <dependency><groupId>org.apache.solr</groupId><artifactId>solr-core</artifactId><version>8.11.4</version><scope>provided</scope></dependency>
+  </dependencies>
+  <build>
+    <plugins>
+      <plugin>
+        <artifactId>maven-dependency-plugin</artifactId>
+        <version>3.8.1</version>
+        <executions>
+          <execution>
+            <id>drivers</id>
+            <phase>package</phase>
+            <goals><goal>copy</goal></goals>
+            <configuration>
+              <artifactItems>
+                <!-- A driver from Solr 8's time, for the reference server. -->
+                <artifactItem><groupId>mysql</groupId><artifactId>mysql-connector-java</artifactId><version>8.0.28</version><outputDirectory>target/solr8</outputDirectory></artifactItem>
+                <artifactItem><groupId>com.h2database</groupId><artifactId>h2</artifactId><version>2.2.224</version><outputDirectory>target/both</outputDirectory></artifactItem>
+              </artifactItems>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
+</project>

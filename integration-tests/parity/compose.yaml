@@ -1,0 +1,36 @@
+name: dih-parity
+services:
+  mysql:
+    image: ${MYSQL_IMAGE:-mysql:8.4}
+    environment: { MYSQL_ROOT_PASSWORD: parity, MYSQL_DATABASE: parity, TZ: UTC }
+    volumes: [./sql/mysql.sql:/docker-entrypoint-initdb.d/mysql.sql:ro]
+    healthcheck: { test: mysqladmin ping -h127.0.0.1 -uroot -pparity, interval: 2s, retries: 60 }
+  # The reference: Solr 8.11.4 with its own Data Import Handler.
+  solr8:
+    image: solr:8.11.4
+    depends_on: { mysql: { condition: service_healthy } }
+    command: [bash, /parity/start.sh, "8.11.4", org.apache.solr.handler.dataimport.DataImportHandler, solr-foreground]
+    environment: { SOLR_OPTS: "-Dparity.db.host=mysql -Dparity.db.name=parity -Dparity.db.user=root -Dparity.db.pass=parity" }
+    ports: ["127.0.0.1:${SOLR8_PORT:-8988}:8983"]
+    volumes:
+      - ./cases:/parity/cases:ro
+      - ./files:/parity/files:ro
+      - ./conf:/parity/conf:ro
+      - ./start.sh:/parity/start.sh:ro
+      - ./sql/h2.sql:/parity/h2.sql:ro
+      - ./target/solr8:/parity/lib:ro
+    healthcheck: &health { test: "curl -fsS 'http://localhost:8983/solr/parity/select?q=*:*'", interval: 2s, retries: 60 }
+  solr10:
+    image: shop-solr:dev
+    depends_on: { mysql: { condition: service_healthy } }
+    command: [bash, /parity/start.sh, "10.0", io.solrdih.plugin.DihRequestHandler, solr-fg, --user-managed]
+    environment: { SOLR_OPTS: "-Dparity.db.host=mysql -Dparity.db.name=parity -Dparity.db.user=root -Dparity.db.pass=parity" }
+    ports: ["127.0.0.1:${SOLR10_PORT:-8990}:8983"]
+    volumes:
+      - ./cases:/parity/cases:ro
+      - ./files:/parity/files:ro
+      - ./conf:/parity/conf:ro
+      - ./start.sh:/parity/start.sh:ro
+      - ./sql/h2.sql:/parity/h2.sql:ro
+      - ./target/solr10:/parity/lib:ro
+    healthcheck: *health

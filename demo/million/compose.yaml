@@ -1,0 +1,26 @@
+# The demo with ten million rows, next to the small one: its own containers and volumes, port 8985.
+#   docker compose -f demo/compose.yaml -f demo/million/compose.yaml up -d --build --wait
+# Each of the BOOKS becomes four rows: itself and three people.
+# 250000 loads a million rows, 2500 loads 10,000.
+# Paths start at the demo folder.
+name: shop-million
+services:
+  mysql:
+    mem_limit: 2g
+    command: [mysqld, --innodb-buffer-pool-size=1G]
+  # Loads the rows once. Later starts find them in the volume and stop at once.
+  seed:
+    image: ${MYSQL_IMAGE:-mysql:8.4}
+    depends_on: { mysql: { condition: service_healthy } }
+    environment:
+      MYSQL_PWD: ${SEEDER_PASSWORD:-demo-seeder}
+      BOOKS: ${BOOKS:-2500000}
+    volumes: ["./million/seed.sh:/seed.sh:ro"]
+    entrypoint: [bash, /seed.sh]
+  solr:
+    mem_limit: 2g
+    depends_on: { seed: { condition: service_completed_successfully } }
+    environment:
+      SOLR_HEAP: 1g
+    ports: !override
+      - "127.0.0.1:${MILLION_PORT:-8985}:8983"

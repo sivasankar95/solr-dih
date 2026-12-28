@@ -1,0 +1,36 @@
+<dataConfig>
+  <dataSource type="JdbcDataSource" driver="com.mysql.cj.jdbc.Driver" url="jdbc:mysql://${parity.db.host}:3306/${parity.db.name}?zeroDateTimeBehavior=convertToNull&amp;sessionVariables=group_concat_max_len=100000,time_zone='-00:00'&amp;useSSL=false&amp;allowPublicKeyRetrieval=true" user="${parity.db.user}" password="${parity.db.pass}"/>
+  <dataSource name="Files" type="FileDataSource" encoding="UTF-8"/>
+  <script><![CDATA[
+    function parse(row) {
+      var line = row.get("rawLine");
+      var cells = line.split(/,(?=(?:[^"]*"[^"]*")*[^"]*$)/);
+      var prefixes = {"North Hill": "N-", "Low Bridge": "L-"};
+      if (line.length == 0) { return; }
+      var prefix = prefixes[cells[1]] || "X-";
+      row.put("code", cells[0]);
+      row.put("id", prefix.concat(cells[0]));
+      row.put("station", cells[1]);
+      row.put("note", cells[2].replace(/^"|"$/g, ""));
+      row.put("region", cells[3]);
+      row.put("celsius_d", cells[4]);
+      row.put("count_i", cells.length);
+      row.put("half", cells.length / 2);
+      row.put("rounded_s", Math.round(3.4));
+      row.put("number_s", Number("4"));
+      row.put("warm", cells[4] > 10);
+      row.put("nothing_s", null);
+      row.put("day_dt", new Date(cells[5]).toISOString());
+      return row;
+    }
+  ]]></script>
+  <document><entity name="p" processor="LineEntityProcessor" dataSource="Files" url="/parity/files/readings.csv" stream="true" header="true" separator="," rootEntity="true" onError="skip" transformer="script:parse,RegexTransformer,TemplateTransformer">
+    <field column="rawLine"/>
+    <field column="id" sourceColName="id"/>
+    <field column="title_s" sourceColName="note"/>
+    <field column="title_s" template="${p.note}"/>
+    <field column="station_s" template="${p.station}"/>
+    <field column="half_s" template="${p.half}"/>
+    <field column="warm_s" template="${p.warm}"/>
+</entity></document>
+</dataConfig>

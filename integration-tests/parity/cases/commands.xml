@@ -1,0 +1,5 @@
+<dataConfig>
+  <dataSource driver="com.mysql.jdbc.Driver" url="jdbc:mysql://mysql:3306/parity?serverTimezone=UTC&amp;useSSL=false&amp;allowPublicKeyRetrieval=true" user="root" password="parity"/>
+  <dataSource name="h2" driver="org.h2.Driver" url="jdbc:h2:mem:parity;DATABASE_TO_UPPER=FALSE;CASE_INSENSITIVE_IDENTIFIERS=TRUE;INIT=RUNSCRIPT FROM '/parity/h2.sql'"/>
+  <document><entity name="p" transformer="TemplateTransformer" query="SELECT id, title AS title_s, IF(id=1,'true',NULL) AS `$skipDoc`, IF(id=2,'true',NULL) AS `$skipRow`, IF(id=4,'seed-a',NULL) AS `$deleteDocById`, IF(id=5,'true',NULL) AS `$stopTransform` FROM item" preImportDeleteQuery="id:nothing"><field column="t_s" template="on"/></entity></document>
+</dataConfig>

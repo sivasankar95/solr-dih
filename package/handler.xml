@@ -1,0 +1,13 @@
+<!-- Copy into the core's solrconfig.xml, once for each DIH XML. Keep the name that Jenkins uses. -->
+<requestHandler name="/dataimport" class="io.solrdih.plugin.DihRequestHandler">
+  <lst name="defaults">
+    <!-- In the core's conf folder, or in the folder that -Ddih.config.dir names. -->
+    <str name="config">data-config.xml</str>
+    <!-- Optional. The values shown here are examples or the normal values.
+    <str name="deltaRules">data-config.delta.xml</str>
+    <str name="clean">true</str>
+    <str name="checkpoint">strict</str>
+    <str name="allowGet">true</str>
+    -->
+  </lst>
+</requestHandler>

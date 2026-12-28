@@ -1,0 +1,68 @@
+<div id="dataimport">
+  <p ng-show="loaded && !handlers.length" class="note">
+    This core has no Dataimport handler in its solrconfig.xml.
+  </p>
+
+  <form ng-show="handlers.length" ng-submit="submit()">
+    <label>Handler
+      <select id="dih-handler" ng-model="form.handler" ng-options="h for h in handlers" ng-change="selectHandler()"></select>
+    </label>
+    <label>Command
+      <select id="dih-command" ng-model="form.command" ng-change="changeCommand()">
+        <option value="full-import">Full import</option>
+        <option value="delta-import">Delta import</option>
+      </select>
+    </label>
+    <label>Entity
+      <select id="dih-entity" ng-model="form.entity">
+        <option value="">All</option>
+        <option ng-repeat="e in state.entities" value="{{e}}">{{e}}</option>
+      </select>
+    </label>
+    <label class="check"><input id="dih-clean" type="checkbox" ng-model="form.clean" ng-disabled="fixedClean !== null" ng-change="confirming = false"> Clean</label>
+    <label class="check"><input id="dih-commit" type="checkbox" ng-model="form.commit"> Commit</label>
+    <label class="check"><input id="dih-optimize" type="checkbox" ng-model="form.optimize"> Optimize</label>
+    <button id="dih-start" type="submit" ng-disabled="state.status === 'busy'">Run import</button>
+    <button id="dih-abort" type="button" ng-click="abort()" ng-disabled="state.status !== 'busy'">Abort</button>
+    <button type="button" ng-click="refresh()">Refresh</button>
+    <button id="dih-reload" type="button" ng-click="reload()" ng-disabled="state.status === 'busy'">Reload configuration</button>
+    <button id="dih-config" type="button" ng-click="toggleConfig()">{{config ? 'Hide' : 'Show'}} configuration</button>
+  </form>
+  <p class="note" id="dih-fixed" ng-show="handlers.length && fixedClean !== null">
+    The invariants of this handler in solrconfig.xml fix Clean to {{fixedClean}}. No request can change it.
+  </p>
+  <p class="note" id="dih-default" ng-show="handlers.length && fixedClean === null">
+    A full import started by a request without a <code>clean</code> setting
+    {{cleansByDefault ? 'deletes the old documents first' : 'keeps the old documents'}}.
+    On this screen, the Clean box decides.
+  </p>
+
+  <div class="warning" ng-show="confirming" id="dih-confirm">
+    Clean deletes documents from <strong>{{core}}</strong> before importing. Unless the entity
+    limits it, that means every document in the core.
+    <span ng-show="form.command === 'delta-import'">A delta import then adds back only what changed.</span>
+    <button type="button" ng-click="execute()">Delete and import</button>
+    <button type="button" ng-click="confirming = false">Cancel</button>
+  </div>
+
+  <div class="warning" ng-show="problem" id="dih-problem">{{problem}}</div>
+  <div class="warning" id="dih-rebuild" ng-show="state.rebuildRequired">
+    A clean import did not finish, so documents are missing from
+    <strong>{{state.rebuildRequired.join(', ')}}</strong>. Run a full import with Clean checked.
+  </div>
+  <div class="warning" ng-show="state.configError">{{state.configError}}</div>
+
+  <pre id="dih-xml" ng-show="config">{{config}}</pre>
+
+  <div ng-show="state">
+    <h2 id="dih-outcome" class="{{state.run.outcome}}">{{state.run.outcome || 'No import since this core started'}}</h2>
+    <p>{{summary}}</p>
+    <p class="error" ng-show="state.run.error">{{state.run.error}}</p>
+    <table>
+      <tr ng-repeat="m in messages"><th>{{m.label}}</th><td>{{m.value}}</td></tr>
+      <tr ng-repeat="w in state.run.warnings"><th>Warning</th><td>{{w}}</td></tr>
+      <tr ng-repeat="(name, time) in state.checkpoints"><th>{{name}}</th><td>{{time}}</td></tr>
+      <tr ng-show="state.run.id"><th>Run ID</th><td>{{state.run.id}}</td></tr>
+    </table>
+  </div>
+</div>

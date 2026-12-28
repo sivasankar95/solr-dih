@@ -1,0 +1,30 @@
+<?xml version="1.1" encoding="UTF-8"?>
+<!-- A sample freestyle job without plugins. Use one per import, or paste the shell step into an
+     existing job. Change the address, the schedule, and where the script and login file are. -->
+<project>
+  <description>Runs one Solr import, waits for its result, and fails when the import fails.</description>
+  <concurrentBuild>false</concurrentBuild>
+  <properties>
+    <hudson.model.ParametersDefinitionProperty>
+      <parameterDefinitions>
+        <hudson.model.ChoiceParameterDefinition>
+          <name>HANDLER</name>
+          <choices class="java.util.Arrays$ArrayList">
+            <a class="string-array">
+              <string>dataimport</string>
+              <string>dataimport-archive</string>
+            </a>
+          </choices>
+        </hudson.model.ChoiceParameterDefinition>
+      </parameterDefinitions>
+    </hudson.model.ParametersDefinitionProperty>
+  </properties>
+  <builders>
+    <hudson.tasks.Shell>
+      <command>#!/bin/bash
+# NETRC=/etc/jenkins/solr.netrc holds the Solr login, if there is one.
+MAX_SECONDS=7200 "${DIH_IMPORT:-/opt/solr-tools/dih-import.sh}" poll \
+  "${SOLR_CORE_URL:-http://localhost:8983/solr/mycore}/$HANDLER" full-import</command>
+    </hudson.tasks.Shell>
+  </builders>
+</project>

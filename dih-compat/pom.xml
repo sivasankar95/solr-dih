@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0">
+  <modelVersion>4.0.0</modelVersion>
+  <parent><groupId>io.solrdih</groupId><artifactId>dih-parent</artifactId><version>0.1.0</version></parent>
+  <artifactId>dih-compat</artifactId>
+  <description>Runs transformers, scripts, functions and listeners written for Solr 8's DIH.</description>
+  <dependencies>
+    <dependency><groupId>io.solrdih</groupId><artifactId>dih-core</artifactId></dependency>
+    <!-- Provided by the Solr server. Solr 8's Context class names SolrCore in its signature. -->
+    <dependency><groupId>org.apache.solr</groupId><artifactId>solr-core</artifactId><version>${solr.version}</version><scope>provided</scope></dependency>
+    <!-- JDK 15 removed the JavaScript engine that Solr 8 relied on. -->
+    <dependency><groupId>org.openjdk.nashorn</groupId><artifactId>nashorn-core</artifactId><version>${nashorn.version}</version></dependency>
+    <dependency><groupId>org.slf4j</groupId><artifactId>slf4j-api</artifactId></dependency>
+  </dependencies>
+</project>

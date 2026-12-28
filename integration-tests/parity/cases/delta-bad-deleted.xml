@@ -1,0 +1,9 @@
+<dataConfig>
+  <dataSource driver="com.mysql.jdbc.Driver" url="jdbc:mysql://mysql/parity?useSSL=false&amp;allowPublicKeyRetrieval=true" user="root" password="parity"/>
+  <document>
+    <entity name="item" pk="id" query="SELECT id, title AS title_s FROM d_item WHERE active = 1"
+            deltaQuery="SELECT id FROM d_item WHERE active = 1 AND updated &gt; '${dataimporter.last_index_time}'"
+            deltaImportQuery="SELECT id, title AS title_s FROM d_item WHERE id = ${dataimporter.delta.id}"
+            deletedPkQuery="SELECT id AS id AS id FROM d_item WHERE active = 0 AND updated &gt; '${dataimporter.last_index_time}'"/>
+  </document>
+</dataConfig>

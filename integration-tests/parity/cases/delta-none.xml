@@ -1,0 +1,6 @@
+<dataConfig>
+  <dataSource driver="com.mysql.jdbc.Driver" url="jdbc:mysql://mysql/parity?useSSL=false&amp;allowPublicKeyRetrieval=true" user="root" password="parity"/>
+  <document>
+    <entity name="item" query="SELECT id, title AS title_s FROM d_item"/>
+  </document>
+</dataConfig>

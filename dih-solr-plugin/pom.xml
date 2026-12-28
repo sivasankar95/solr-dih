@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0">
+  <modelVersion>4.0.0</modelVersion>
+  <parent><groupId>io.solrdih</groupId><artifactId>dih-parent</artifactId><version>0.1.0</version></parent>
+  <artifactId>dih-solr-plugin</artifactId>
+  <description>Solr request handler that runs the engine inside a standalone core.</description>
+  <dependencies>
+    <dependency><groupId>io.solrdih</groupId><artifactId>dih-jdbc</artifactId></dependency>
+    <dependency><groupId>io.solrdih</groupId><artifactId>dih-compat</artifactId></dependency>
+    <dependency><groupId>org.apache.solr</groupId><artifactId>solr-core</artifactId><version>${solr.version}</version><scope>provided</scope></dependency>
+    <dependency><groupId>org.slf4j</groupId><artifactId>slf4j-api</artifactId></dependency>
+  </dependencies>
+  <build>
+    <plugins>
+      <!-- The driver and the script engine go into the demo image as separate JARs. -->
+      <plugin>
+        <artifactId>maven-dependency-plugin</artifactId>
+        <executions>
+          <execution>
+            <id>demo-libraries</id>
+            <phase>package</phase>
+            <goals><goal>copy</goal></goals>
+            <configuration>
+              <artifactItems>
+                <artifactItem><groupId>com.mysql</groupId><artifactId>mysql-connector-j</artifactId><version>${connectorj.version}</version></artifactItem>
+                <artifactItem><groupId>org.openjdk.nashorn</groupId><artifactId>nashorn-core</artifactId><version>${nashorn.version}</version></artifactItem>
+                <!-- Nashorn needs it, and Solr ships only the other ASM JARs. -->
+                <artifactItem><groupId>org.ow2.asm</groupId><artifactId>asm-util</artifactId><version>9.10.1</version></artifactItem>
+              </artifactItems>
+              <outputDirectory>${maven.multiModuleProjectDirectory}/demo/target/lib</outputDirectory>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
+
+</project>

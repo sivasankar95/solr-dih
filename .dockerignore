@@ -1,0 +1,4 @@
+*
+!dih-*/target/*.jar
+!dih-ui
+!demo

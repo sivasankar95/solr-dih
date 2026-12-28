@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0">
+  <modelVersion>4.0.0</modelVersion>
+  <parent><groupId>io.solrdih</groupId><artifactId>dih-parent</artifactId><version>0.1.0</version></parent>
+  <artifactId>dih-solrj</artifactId>
+  <description>Runs the engine from any Java application, writing through SolrJ.</description>
+  <dependencies>
+    <dependency><groupId>io.solrdih</groupId><artifactId>dih-jdbc</artifactId></dependency>
+    <dependency><groupId>io.solrdih</groupId><artifactId>dih-compat</artifactId></dependency>
+    <dependency><groupId>org.apache.solr</groupId><artifactId>solr-solrj</artifactId><version>${solr.version}</version></dependency>
+    <dependency><groupId>org.slf4j</groupId><artifactId>slf4j-api</artifactId></dependency>
+  </dependencies>
+
+</project>
