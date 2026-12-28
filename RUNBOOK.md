@@ -135,14 +135,16 @@ the image build stops and names the line. Run every check in the README again, t
 
 ## The demos
 
-`docker compose -f demo/compose.yaml down -v` deletes only the small demo's data. For the ten million rows:
+`docker compose -f demo/compose.yaml down -v` deletes only the small demo's data. For the large demo:
 
 ```
 docker compose -f demo/compose.yaml -f demo/million/compose.yaml up -d --build --wait
-python3 demo/million/run.py
+python3 demo/million/run.py     # the database import; also fills two cores to compare, and empties them
+python3 demo/million/sales.py   # the CSV import
 docker compose -f demo/compose.yaml -f demo/million/compose.yaml down -v
 ```
 
-The first line loads the rows once and opens Solr on port 8985. Put `BOOKS=2500` before it for a
-quick version with 10,000 rows. [The measured results](demo/million/results.md) are from one test
-machine.
+The first line makes the data once and opens Solr on port 8985. The two scripts are optional: they import,
+check and measure. Without them, start the imports yourself, as [demo/README.md](demo/README.md) shows. Put
+`BOOKS=10000 SALES=10000` before the first line for a quick version. The measured results for the
+[database](demo/million/results.md) and the [CSV file](demo/million/sales-results.md) are from one test machine.

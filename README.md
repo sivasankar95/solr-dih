@@ -11,13 +11,16 @@ Needs Java 21 or later and Docker with Compose.
 ./mvnw package
 docker compose -f demo/compose.yaml up -d --build --wait
 bash integration-tests/run.sh
+python3 integration-tests/csv_import.py # the CSV file with its lookups in MySQL
 python3 integration-tests/delta.py     # deltas and recovery; restarts the demo's Solr
 python3 integration-tests/jenkins.py   # the three Jenkins modes, previews and limits
 python3 integration-tests/secured.py   # permissions and cleanup defaults; needs Playwright
 bash integration-tests/package.sh       # installs the package on a clean Solr
 ```
 
-Then open http://localhost:8983/solr/#/shop/dataimport. Set `SOLR_PORT` if 8983 is taken.
+The first two lines are enough to try it. Then open http://localhost:8983/solr/#/shop/dataimport, or
+`sales` instead of `shop` for the CSV import. Set `SOLR_PORT` if 8983 is taken.
+[demo/README.md](demo/README.md) shows how to import and search in the Admin UI.
 
 Stop it with `docker compose -f demo/compose.yaml down`. Add `-v` to delete the demo data too, which
 is also how to load a changed `demo/mysql` script. The browser check is `integration-tests/admin-ui.cjs`.
@@ -34,8 +37,8 @@ Installing, daily operation, moving from Solr 8 and going back are in [RUNBOOK.m
 | `dih-solrj` | Runs an import from any Java application. `DihCli` is a working example. |
 | `dih-solr-plugin` | The `/dataimport` request handler. |
 | `dih-ui` | The Dataimport screen, and the script that adds it to Solr's Admin UI. |
-| `demo` | MySQL, Solr and the DIH XML. |
-| `demo/million` | The same demo with ten million rows, its checks and [measured results](demo/million/results.md). |
+| `demo` | MySQL, a CSV file, Solr and the DIH XML of two imports. [How to try it](demo/README.md). |
+| `demo/million` | The same demo with ten million documents from each import, its checks, and measured results for the [database](demo/million/results.md) and the [CSV file](demo/million/sales-results.md). |
 | `package` | Builds the archive to install. |
 | `integration-tests` | Checks against the running demo. `parity` compares with Solr 8.11.4. |
 

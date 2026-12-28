@@ -35,9 +35,9 @@ def hold(text):
     return p
 
 
-def dih(command, **params):
+def dih(command, core="shop", **params):
     body = urllib.parse.urlencode({"command": command, "wt": "json", **params}).encode()
-    with urllib.request.urlopen(f"{SOLR}/shop/dataimport", body, timeout=120) as r:
+    with urllib.request.urlopen(f"{SOLR}/{core}/dataimport", body, timeout=120) as r:
         return json.load(r)
 
 

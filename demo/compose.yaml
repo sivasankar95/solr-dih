@@ -39,6 +39,7 @@ services:
       - "127.0.0.1:${SOLR_PORT:-8983}:8983"
     volumes:
       - ${DIH_DIR:-./dih}:/opt/shop/dih:ro
+      - ./csv:/opt/shop/csv:ro
       - solr-data:/var/solr
     healthcheck:
       test: curl -fsS http://localhost:8983/solr/shop/dataimport

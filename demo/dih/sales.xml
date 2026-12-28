@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Reads a CSV file line by line and looks each sale up in MySQL. Every lookup query runs once. Its
+     rows stay in memory (cacheImpl), and cacheKey and cacheLookup join them to the sale:
+
+       sale (CSV) - edition - genre     (several genres for one book)
+                  - branch  - region                                                          -->
+<dataConfig>
+  <dataSource name="files" type="FileDataSource" encoding="UTF-8" basePath="/opt/shop/csv"/>
+  <dataSource name="db"
+              type="JdbcDataSource"
+              driver="com.mysql.cj.jdbc.Driver"
+              url="jdbc:mysql://${solr.db.host}:3306/${solr.db.name}?connectionTimeZone=UTC"
+              user="${solr.db.user}"
+              password="${solr.db.password}"/>
+  <script><![CDATA[
+    // Commas inside quotes do not end a cell, and "" inside quotes is one quote.
+    function cells(line) {
+      if (line.indexOf('"') < 0) { return line.split(","); }
+      return line.split(/,(?=(?:[^"]*"[^"]*")*[^"]*$)/).map(function (cell) {
+        return cell.replace(/^"|"$/g, "").replace(/""/g, '"');
+      });
+    }
+    function parse(row) {
+      var c = cells(String(row.get("rawLine")));
+      if (c.length != 7) {
+        row.put("$skipRow", "true");
+        return row;
+      }
+      row.put("id", "SALE_" + c[0]);
+      row.put("edition", c[1]);
+      row.put("branch", c[2]);
+      row.put("sold_at", c[3]);
+      row.put("quantity", c[4]);
+      row.put("amount", c[5]);
+      if (c[6]) { row.put("note", c[6]); }
+      return row;
+    }
+  ]]></script>
+  <document>
+    <entity name="sale"
+            dataSource="files"
+            processor="LineEntityProcessor"
+            url="sales.csv"
+            skipLineRegex="^sale_id,"
+            transformer="script:parse,TemplateTransformer">
+      <field column="kind" template="sale"/>
+
+      <entity name="edition"
+              dataSource="db"
+              cacheImpl="SortedMapBackedCache" cacheKey="code" cacheLookup="sale.edition"
+              query="SELECT e.code, e.book_id, e.format, b.title, p.name AS author
+                       FROM edition e
+                       JOIN book b ON b.id = e.book_id
+                       LEFT JOIN person p ON p.id = b.author_id AND p.listed = 1">
+        <entity name="genre"
+                dataSource="db"
+                cacheImpl="SortedMapBackedCache" cacheKey="book_id" cacheLookup="edition.book_id"
+                query="SELECT book_id, genre FROM book_genre ORDER BY book_id, genre"/>
+      </entity>
+
+      <entity name="branch"
+              dataSource="db"
+              cacheImpl="SortedMapBackedCache" cacheKey="code" cacheLookup="sale.branch"
+              query="SELECT code, name AS branch_name, city, region_id FROM branch">
+        <entity name="region"
+                dataSource="db"
+                cacheImpl="SortedMapBackedCache" cacheKey="region_id" cacheLookup="branch.region_id"
+                query="SELECT id AS region_id, name AS region FROM region"/>
+      </entity>
+    </entity>
+  </document>
+</dataConfig>

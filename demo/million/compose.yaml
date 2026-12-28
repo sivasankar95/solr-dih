@@ -1,7 +1,6 @@
-# The demo with ten million rows, next to the small one: its own containers and volumes, port 8985.
+# The demo with ten million documents from each import, next to the small one: its own containers and volumes, port 8985.
 #   docker compose -f demo/compose.yaml -f demo/million/compose.yaml up -d --build --wait
-# Each of the BOOKS becomes four rows: itself and three people.
-# 250000 loads a million rows, 2500 loads 10,000.
+# BOOKS and SALES set the sizes: put BOOKS=10000 SALES=10000 before it for a quick version.
 # Paths start at the demo folder.
 name: shop-million
 services:
@@ -14,13 +13,27 @@ services:
     depends_on: { mysql: { condition: service_healthy } }
     environment:
       MYSQL_PWD: ${SEEDER_PASSWORD:-demo-seeder}
-      BOOKS: ${BOOKS:-2500000}
+      BOOKS: ${BOOKS:-10000000}
     volumes: ["./million/seed.sh:/seed.sh:ro"]
     entrypoint: [bash, /seed.sh]
+  # Writes sales.csv once, with SALES sales: about 500 MB for ten million.
+  sales-file:
+    image: solr:10.1.0 # for its Perl
+    user: root
+    environment:
+      BOOKS: ${BOOKS:-10000000}
+      SALES: ${SALES:-10000000}
+    volumes: ["./million/sales.pl:/sales.pl:ro", "sales-file:/csv"]
+    entrypoint: [perl, /sales.pl]
   solr:
     mem_limit: 2g
-    depends_on: { seed: { condition: service_completed_successfully } }
+    depends_on:
+      seed: { condition: service_completed_successfully }
+      sales-file: { condition: service_completed_successfully }
+    volumes: ["sales-file:/opt/shop/csv:ro"]
     environment:
       SOLR_HEAP: 1g
     ports: !override
       - "127.0.0.1:${MILLION_PORT:-8985}:8983"
+volumes:
+  sales-file:

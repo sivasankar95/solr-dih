@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""The ten-million-row demonstration: imports, checks every document, and measures.
+"""The database import with ten million documents: imports, checks every document, and measures.
 
 Start the demo first (see compose.yaml here). It changes rows, so for the exact expected counts it
 needs freshly loaded data: docker compose -f demo/compose.yaml -f demo/million/compose.yaml down -v
+The core shop stays filled. The two cores for comparison are emptied at the end.
 Writes results.md next to this file, or to the path given as the argument.
 """
 import concurrent.futures
@@ -59,50 +60,87 @@ def count(core="shop"):
     return get(f"{core}/select", q="*:*", rows=0)["response"]["numFound"]
 
 
-def digest(document):
-    """Stands for all fields of a document, so that millions of them fit in memory."""
-    text = json.dumps(document, sort_keys=True).encode()
-    return hashlib.blake2b(text, digest_size=16).digest()
+PART = 100_000  # documents are compared in groups of this many IDs
 
 
-def in_solr(core):
-    """A digest of every stored field of every document, except Solr's own."""
-    out, cursor = {}, "*"
-    while True:
-        r = get(f"{core}/select", q="*:*", rows=20000, sort="id asc", cursorMark=cursor)
-        for d in r["response"]["docs"]:
-            out[d["id"]] = digest({k: v for k, v in d.items() if k != "_version_"})
-        if r["nextCursorMark"] == cursor:
-            return out
-        cursor = r["nextCursorMark"]
+def add_up(documents):
+    """The number of documents and the sum of their digests, for each group of IDs. Equal sums mean
+    equal documents, in any order, and need little memory for millions of them."""
+    out = {}
+    for d in documents:
+        text = json.dumps(d, sort_keys=True).encode()
+        group = out.setdefault(int(d["id"][5:]) // PART, [0, 0])
+        group[0] += 1
+        group[1] += int.from_bytes(hashlib.blake2b(text, digest_size=16).digest())
+    return out
 
 
-def in_mysql():
-    """The digests of what Solr should hold. Uses joins, unlike the XML, so that both cannot share a mistake."""
-    query = """SELECT JSON_ARRAY(CONCAT('BOOK_', b.id), b.title, b.slug, a.name, i.name, n.name,
+def merge(parts):
+    out = {}
+    for part in parts:
+        for group, (n, total) in part.items():
+            have = out.setdefault(group, [0, 0])
+            have[0] += n
+            have[1] += total
+    return out
+
+
+def solr_part(core, digit):
+    """The documents whose number starts with this digit."""
+    def read():
+        cursor = "*"
+        while True:
+            r = get(f"{core}/select", q="{!prefix f=id}BOOK_" + digit, rows=20000, sort="id asc",
+                    cursorMark=cursor)
+            for d in r["response"]["docs"]:
+                yield {k: v for k, v in d.items() if k != "_version_"}
+            if r["nextCursorMark"] == cursor:
+                return
+            cursor = r["nextCursorMark"]
+    return add_up(read())
+
+
+def mysql_part(low, high):
+    """What Solr should hold. Uses joins, unlike the XML, so that both cannot share a mistake."""
+    query = f"""SELECT JSON_ARRAY(CONCAT('BOOK_', b.id), b.title, b.slug, a.name, i.name, n.name,
              b.copies_sold)
         FROM book b
         LEFT JOIN person a ON a.id = b.author_id AND a.listed = 1
         LEFT JOIN person i ON i.id = b.illustrator_id AND i.listed = 1
         LEFT JOIN person n ON n.id = b.narrator_id AND n.listed = 1
-       WHERE b.in_print = 1"""
+       WHERE b.in_print = 1 AND b.id >= {low} AND b.id < {high}"""
     client = subprocess.Popen(
         [*COMPOSE, "exec", "-T", "mysql", "sh", "-c", 'exec mysql -N --quick -uroot'
          ' -p"$MYSQL_ROOT_PASSWORD" --default-character-set=utf8mb4 "$MYSQL_DATABASE" -e "$0"', query],
         text=True, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
-    out = {}
-    for line in client.stdout:
-        values = json.loads(line.replace("\\\\", "\\"))
-        d = {k: v for k, v in zip(FIELDS, values) if v is not None}
-        out[values[0]] = digest({**d, "kind": "book", "catalogue": "Example"})
+
+    def read():
+        for line in client.stdout:
+            values = json.loads(line.replace("\\\\", "\\"))
+            d = {k: v for k, v in zip(FIELDS, values) if v is not None}
+            yield {**d, "kind": "book", "catalogue": "Example"}
+    out = add_up(read())
     if client.wait():
         sys.exit("Reading the expected documents from MySQL failed")
     return out
 
 
+def in_solr(core):
+    with concurrent.futures.ProcessPoolExecutor(4) as pool:
+        return merge(pool.map(solr_part, [core] * 9, "123456789"))
+
+
+def in_mysql():
+    step = 1_250_000
+    lows = [*range(0, 10_000_001, step), 40_000_000]  # new books start at 40 million
+    with concurrent.futures.ProcessPoolExecutor(4) as pool:
+        return merge(pool.map(mysql_part, lows, [low + step for low in lows]))
+
+
 def same(name, a, b):
-    wrong = [k for k in a.keys() | b.keys() if a.get(k) != b.get(k)]
-    check(name, 0, len(wrong))
+    """Compares results of in_solr and in_mysql."""
+    wrong = sorted(k * PART for k in a.keys() | b.keys() if a.get(k) != b.get(k))
+    check(name, [], wrong)
 
 
 def examined():
@@ -115,8 +153,10 @@ def examined():
 class Queries(threading.Thread):
     """Searches all the time while an import runs, as visitors would."""
 
-    def __init__(self):
+    def __init__(self, core):
         super().__init__(daemon=True)
+        self.path = f"{core}/select"
+        self.query = "id:SALE_{}" if core == "sales" else "slug:book-{}"
         self.times, self.stop = [], threading.Event()
 
     def run(self):
@@ -124,7 +164,7 @@ class Queries(threading.Thread):
         while not self.stop.wait(0.05):
             n += 1
             start = time.perf_counter()
-            get("shop/select", q=f"slug:book-{n * 37 % 10000 + 1}", rows=10)
+            get(self.path, q=self.query.format(n * 37 % 10000 + 1), rows=10)
             self.times.append((time.perf_counter() - start) * 1000)
 
     def result(self):
@@ -141,7 +181,7 @@ runs = []
 
 def jenkins(name, mode, command, *options, core="shop"):
     """Runs an import with the sample Jenkins script, and measures it."""
-    before, queries = examined(), Queries()
+    before, queries = examined(), Queries("sales" if core == "sales" else "shop")
     queries.start()
     url = f"{SOLR}/{core}/dataimport"
     r = subprocess.run([str(DEMO / "jenkins/dih-import.sh"), mode, url, command, *options],
@@ -212,48 +252,52 @@ def plans(since):
             *(f"| {r[2]} | {r[4]} | {r[6]} | {r[9]} |" for r in rows if r[2] in ("b", "p"))]
 
 
+def machine():
+    """Describes the computer and the containers, for the results."""
+    images = compose("images", "--format", "json")
+    names = "\n".join(f"- {i['Repository']}:{i['Tag']}, image {i['ID'][:19]}"
+                      for i in {i["ID"]: i for i in json.loads(images)}.values())
+    cpu = next((line.split(":")[1].strip() for line in open("/proc/cpuinfo")
+                if line.startswith("model name")), "") if os.path.exists("/proc/cpuinfo") else ""
+    return f"""- {os.cpu_count()} processors {cpu} ({platform.machine()}), {platform.system()}
+{names}
+- Solr: 2 GB memory limit, 1 GB heap. MySQL: 2 GB memory limit, 1 GB buffer pool."""
+
+
 def main():
     books, seconds = map(int, sql("SELECT books, seconds FROM seed_done").split())
     if books < 1000:
         sys.exit("The checks need at least BOOKS=1000")
-    check("MySQL holds four rows for each book", books * 4,
-          int(sql("SELECT (SELECT COUNT(*) FROM book) + (SELECT COUNT(*) FROM person)")))
+    people = int(sql("SELECT COUNT(*) FROM person"))
+    check(f"MySQL holds {books:,} books", books, int(sql("SELECT COUNT(*) FROM book")))
 
-    for n in (1, 2, 3):
+    for n in (1, 2):
         jenkins(f"Full import {n}", "wait", "full-import")
     check(f"{books:,} documents", books, count())
     same("every field of every document matches MySQL", in_mysql(), in_solr("shop"))
 
-    # Different books and people for each kind of change. None of these authors is shared.
-    pick = {k: sql(f"SELECT p.id FROM person p JOIN book b"
-                   f" ON b.{k}_id = p.id WHERE p.listed = 1"
-                   f" AND p.id BETWEEN {base + low} AND {base + low + 199} ORDER BY 1 LIMIT {n}").split()
-            for k, base, low, n in (("illustrator", 20_000_000, 302, 25),
-                                       ("author", 10_000_000, 502, 50))}
-    linked = {k: int(sql(f"SELECT COUNT(DISTINCT id) FROM book WHERE {k}_id IN"
-                         f" ({','.join(v)})")) for k, v in pick.items()}
-    check("the chosen people have books", {"illustrator": 25, "author": 50}, linked)
-    sql("INSERT INTO book SELECT 40000000 + id, CONCAT('New ', id),"
-        " CONCAT('new-', id), 1, 1, author_id, NULL, NULL, UTC_TIMESTAMP()"
-        " FROM book WHERE id BETWEEN 2 AND 101")
+    # Different changes of books and people. A change of a person reaches all books of that person.
+    authors, illustrators = (sql(f"SELECT id FROM person WHERE listed = 1 AND id > {low} ORDER BY id"
+                                 f" LIMIT {n}").split() for low, n in ((10_000_050, 5), (20_000_060, 3)))
+    began = sql("SELECT UTC_TIMESTAMP()").strip()
+    sql("INSERT INTO book SELECT 40000000 + id, CONCAT('New ', id), CONCAT('new-', id), 1, 1,"
+        " NULL, NULL, NULL, UTC_TIMESTAMP() FROM book WHERE id BETWEEN 2 AND 101")
     touch("book", ",".join(map(str, range(102, 302))), "title = CONCAT(title, ' edited')")
-    touch("person", ",".join(pick["author"]), "name = CONCAT(name, ' edited')")
-    touch("person", ",".join(pick["illustrator"]), "listed = 0")
+    touch("person", ",".join(authors), "name = CONCAT(name, ' edited')")
+    touch("person", ",".join(illustrators), "listed = 0")
     touch("book", ",".join(map(str, range(801, 821))), "in_print = 0")
     time.sleep(1.1)
+    written, gone = sql(f"SELECT SUM(in_print = 1), SUM(in_print = 0) FROM book WHERE updated_at >= '{began}'"
+                        f" OR author_id IN ({','.join(authors)})"
+                        f" OR illustrator_id IN ({','.join(illustrators)})").split()
+    check("the changed people have many books", True, int(written) > 400)
     since = get("shop/dataimport")["checkpoints"]["book.cutoff"]
-    s = jenkins("Delta: 375 changes, 20 removals", "poll", "delta-import")
-    check("it writes and removes exactly the changed documents",
-          "Indexing completed. Added/Updated: 375 documents. Deleted 20 documents.",
+    s = jenkins("Delta: 300 books, 8 people, 20 removals", "poll", "delta-import")
+    check("it writes and removes exactly the books that these changes reach",
+          f"Indexing completed. Added/Updated: {written} documents. Deleted {gone} documents.",
           s["statusMessages"][""])
     check(f"{books + 80:,} documents", books + 80, count())
     same("every field matches MySQL after the delta", in_mysql(), in_solr("shop"))
-    gone = " ".join(f"BOOK_{int(p) - 20_000_000}" for p in pick["illustrator"])
-    check("the 25 illustrators are gone", 0,
-          get("shop/select", q=f"id:({gone})", fq="illustrator:*", rows=0)
-          ["response"]["numFound"])
-    check("and their 25 books are still there", 25,
-          get("shop/select", q=f"id:({gone})", rows=0)["response"]["numFound"])
     peak = {s: memory(s) for s in ("solr", "mysql")}
     used = heap()
 
@@ -272,26 +316,24 @@ def main():
     start = time.time()
     compose("run", "--rm", "java-client")
     client = time.time() - start
-    with concurrent.futures.ThreadPoolExecutor() as pool:
-        verify, java = pool.map(in_solr, ("shop_verify", "shop_client"))
-    same("the core matches a fresh full import in another core", before, verify)
-    same("the Java client writes the same documents", before, java)
+    same("the core matches a fresh full import in another core", before, in_solr("shop_verify"))
+    same("the Java client writes the same documents", before, in_solr("shop_client"))
     same("and all of them match MySQL", in_mysql(), before)
+    size = compose("exec", "-T", "solr", "du", "-m", "/var/solr/data/shop/data/index").split()[0]
+    stored = compose("exec", "-T", "mysql", "du", "-sm", "/var/lib/mysql").split()[0]
+    for core in ("shop_verify", "shop_client"):
+        body = urllib.request.Request(f"{SOLR}/{core}/update?commit=true", b'{"delete": {"query": "*:*"}}',
+                                      {"Content-Type": "application/json"})
+        urllib.request.urlopen(body).close()
 
-    images = compose("images", "--format", "json")
-    names = "\n".join(f"- {i['Repository']}:{i['Tag']}, image {i['ID'][:19]}"
-                      for i in {i["ID"]: i for i in json.loads(images)}.values())
-    cpu = next((line.split(":")[1].strip() for line in open("/proc/cpuinfo")
-                if line.startswith("model name")), "") if os.path.exists("/proc/cpuinfo") else ""
-    text = f"""# {books * 4:,}-row demonstration: results
+    text = f"""# Database import with {books:,} documents: results
 
 Written by `demo/million/run.py` on {time.strftime('%Y-%m-%d')}. These are measurements on one
 machine, where MySQL, Solr and the checks shared the processor. They are not a production forecast.
 
-- {os.cpu_count()} processors {cpu} ({platform.machine()}), {platform.system()}
-{names}
-- Solr: 2 GB memory limit, 1 GB heap. MySQL: 2 GB memory limit, 1 GB buffer pool.
-- {books * 4:,} rows, loaded in {seconds} seconds
+{machine()}
+- {books:,} books and {people:,} people, loaded in {seconds} seconds. MySQL's files have {int(stored):,} MB,
+  and the index of the core shop has {int(size):,} MB.
 - Rows are streamed (`batchSize="-1"`). Deltas read 500 keys at a time, with 120 seconds of overlap.
 
 ## Imports
@@ -308,7 +350,7 @@ those are inside the overlap. That is harmless: each document is replaced by the
 
 The Java client imported the same documents in {client:.1f} seconds, including its start.
 
-Peak memory after three full imports and the first delta: Solr container {peak['solr']:,.0f} MB (heap
+Peak memory after two full imports and the first delta: Solr container {peak['solr']:,.0f} MB (heap
 in use at the end {used:,.0f} MB), MySQL container {peak['mysql']:,.0f} MB. Container figures include
 the file cache.
 

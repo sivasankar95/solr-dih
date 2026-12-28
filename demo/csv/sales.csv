@@ -1,0 +1,8 @@
+sale_id,edition,branch,sold_at,quantity,amount,note
+1001,E42-P,LEEDS,2026-01-02T10:15:00Z,2,17.98,
+1002,E42-H,BATH,2026-01-02T11:40:00Z,1,24.50,"Gift, wrapped"
+1003,E43-P,LEEDS,2026-01-03T09:05:00Z,1,12.00,"Asked for the ""blue"" cover"
+1004,E44-P,YORK,2026-01-03T16:30:00Z,3,29.97,
+1005,E99-P,BATH,2026-01-04T12:00:00Z,1,5.00,Edition not in the database
+this line is damaged
+1006,E44-P,POPUP,2026-01-05T13:20:00Z,1,9.99,Branch not in the database
