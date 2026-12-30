@@ -4,6 +4,7 @@
 use strict;
 use warnings;
 use POSIX qw(strftime);
+$| = 1;
 
 my ($file, $lines, $books) = ("/csv/sales.csv", $ENV{SALES}, $ENV{BOOKS});
 my $made = "$file.lines-$lines-$books";
@@ -20,6 +21,7 @@ for my $n (1 .. $lines) {
   printf $out "%d,%s,B%d,%s,%d,%.2f,%s\n", $n, $edition, $n * 31 % 500 + 1,
     strftime("%Y-%m-%dT%H:%M:%SZ", gmtime(1735689600 + $n * 37 % 31_536_000)),
     $quantity, $quantity * (5.99 + $book % 20), $n % 20 ? "" : '"Gift, wrapped"';
+  print "$n of $lines sales\n" if $n % 1_000_000 == 0;
 }
 close $out or die $!;
 rename "$file.new", $file or die $!;

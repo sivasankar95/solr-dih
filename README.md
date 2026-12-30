@@ -11,16 +11,19 @@ Needs Java 21 or later and Docker with Compose.
 ./mvnw package
 docker compose -f demo/compose.yaml up -d --build --wait
 bash integration-tests/run.sh
-python3 integration-tests/one_core.py  # books, branches and sales from a CSV file, side by side in one core
-python3 integration-tests/delta.py     # deltas and recovery; restarts the demo's Solr
-python3 integration-tests/jenkins.py   # the three Jenkins modes, previews and limits
-python3 integration-tests/secured.py   # permissions and cleanup defaults; needs Playwright
-bash integration-tests/package.sh       # installs the package on a clean Solr
+python3 integration-tests/one_core.py
+python3 integration-tests/delta.py
+python3 integration-tests/jenkins.py
+python3 integration-tests/secured.py
+bash integration-tests/package.sh
 ```
 
-The first two lines are enough to try it. Then open http://localhost:8983/solr/#/shop/dataimport
+The first two lines are enough to try it. The others are checks: the plugin and the Java client, three
+imports in one core, deltas and recovery (restarts the demo's Solr), the Jenkins modes, permissions (needs
+Playwright), and the package on a clean Solr. Then open http://localhost:8983/solr/#/shop/dataimport
 and choose one of the three import handlers. Set `SOLR_PORT` if 8983 is taken.
-[demo/README.md](demo/README.md) shows how to import and search in the Admin UI.
+[demo/README.md](demo/README.md) shows how to import and search in the Admin UI, and
+[demo/million/README.md](demo/million/README.md) goes step by step from the build to 10 million records.
 
 Stop it with `docker compose -f demo/compose.yaml down`. Add `-v` to delete the demo data too, which
 is also how to load a changed `demo/mysql` script. The browser check is `integration-tests/admin-ui.cjs`.
@@ -38,7 +41,7 @@ Installing, daily operation, moving from Solr 8 and going back are in [RUNBOOK.m
 | `dih-solr-plugin` | The request handler. A core can have several, such as `/dataimport-books` and `/dataimport-sales`. |
 | `dih-ui` | The Dataimport screen, laid out like the one in Solr 8, and the script that adds it to Solr's Admin UI. It lists the import handlers in the selected core's own `solrconfig.xml`. |
 | `demo` | MySQL, a CSV file, Solr and the DIH XML of three imports into one core. [How to try it](demo/README.md). |
-| `demo/million` | The same demo with ten million books and ten million sales in one core, its checks, and measured results for the [database](demo/million/results.md) and the [CSV file](demo/million/sales-results.md). |
+| `demo/million` | The same demo with ten million books and ten million sales in one core. [Step by step](demo/million/README.md). Also its checks, and measured results for the [database](demo/million/results.md) and the [CSV file](demo/million/sales-results.md). |
 | `package` | Builds the archive to install. |
 | `integration-tests` | Checks against the running demo. `parity` compares with Solr 8.11.4. |
 

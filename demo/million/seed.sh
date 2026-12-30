@@ -29,6 +29,7 @@ INSERT INTO person $numbers -- some people are not listed, so their names are le
          n % ELT(role, 7, 5, 3) > 0, $time
     FROM n, (SELECT 1 AS role UNION SELECT 2 UNION SELECT 3) r WHERE n <= $people;
 SQL
+  ((to % 1000000)) || echo "$to of $BOOKS books"
 done
 # What sales.csv refers to: two editions of each of the first 25000 books, and 500 branches.
 sql <<SQL

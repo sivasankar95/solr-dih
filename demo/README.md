@@ -43,16 +43,9 @@ docker compose -f demo/compose.yaml up -d --build --wait
 ```
 
 This is the small demo, with a few rows, on http://localhost:8983/solr. The large one has 10 million
-books and 10 million sales in the same core, on http://localhost:8985/solr. Both can run at the same time:
-
-```
-docker compose -f demo/compose.yaml -f demo/million/compose.yaml up -d --build --wait
-```
-
-The large demo needs about 6 GB of memory for Docker and 15 GB of free disk, including the images. The data
-itself takes about 6 GB: 3 GB in MySQL, 0.5 GB for the CSV file and 2 GB in Solr. On a test machine with 4
-processors, making the data took 2 minutes, the import of books 3 minutes, and the import of sales
-5 minutes. The first command that starts it makes the data, and the core is empty until you import.
+books and 10 million sales, on http://localhost:8985/solr. It has its own database and its own Solr, so
+both can run at the same time. To set it up, follow
+[Import 10 million records, step by step](million/README.md).
 
 ## Run an import
 
