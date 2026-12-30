@@ -35,4 +35,8 @@ insert before "$web/js/angular/app.js" "when('/:core/segments', {" \
   "      when('/:core/dataimport', {
         templateUrl: 'partials/dataimport.html',
         controller: 'DataimportController'
+      }).
+      when('/:core/dataimport/:handler*', { // as in Solr 8: #/<core>/dataimport//<handler>
+        templateUrl: 'partials/dataimport.html',
+        controller: 'DataimportController'
       })."

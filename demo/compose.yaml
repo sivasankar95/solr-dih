@@ -34,11 +34,10 @@ services:
       SOLR_DB_NAME: shop
       SOLR_DB_USER: solr_reader
       SOLR_DB_PASSWORD: *reader
-      SOLR_OPTS: -Ddih.config.dir=/opt/shop/dih
     ports:
       - "127.0.0.1:${SOLR_PORT:-8983}:8983"
     volumes:
-      - ${DIH_DIR:-./dih}:/opt/shop/dih:ro
+      - ${CORES_DIR:-./cores}:/opt/shop/cores:ro
       - ./csv:/opt/shop/csv:ro
       - solr-data:/var/solr
     healthcheck:
@@ -53,7 +52,7 @@ services:
       solr: { condition: service_healthy }
     environment: *solr-env
     volumes:
-      - ./dih:/opt/shop/dih:ro
+      - ./cores:/opt/shop/cores:ro
       - client-state:/var/solr
     entrypoint:
       - java
@@ -62,11 +61,11 @@ services:
       - io.solrdih.solrj.DihCli
     command:
       - full
-      - /opt/shop/dih/books.xml
+      - /opt/shop/cores/shop/conf/books.xml
       - http://solr:8983/solr
       - shop_client
       - /var/solr/client.properties
-      - /opt/shop/dih/books.delta.xml
+      - /opt/shop/cores/shop/conf/books.delta.xml
 volumes:
   mysql-data:
   solr-data:

@@ -36,7 +36,7 @@ Installing, daily operation, moving from Solr 8 and going back are in [RUNBOOK.m
 | `dih-compat` | Runs transformers, scripts, functions and listeners written for Solr 8. |
 | `dih-solrj` | Runs an import from any Java application. `DihCli` is a working example. |
 | `dih-solr-plugin` | The request handler. A core can have several, such as `/dataimport-books` and `/dataimport-sales`. |
-| `dih-ui` | The Dataimport screen, which lists every import handler of a core, and the script that adds it to Solr's Admin UI. |
+| `dih-ui` | The Dataimport screen, laid out like the one in Solr 8, and the script that adds it to Solr's Admin UI. It lists the import handlers in the selected core's own `solrconfig.xml`. |
 | `demo` | MySQL, a CSV file, Solr and the DIH XML of three imports into one core. [How to try it](demo/README.md). |
 | `demo/million` | The same demo with ten million books and ten million sales in one core, its checks, and measured results for the [database](demo/million/results.md) and the [CSV file](demo/million/sales-results.md). |
 | `package` | Builds the archive to install. |
@@ -88,7 +88,7 @@ The demo runs MySQL 8.4. `MYSQL_IMAGE=mysql:8.0` starts it on another version.
 
 A delta import uses `deltaQuery`, `deltaImportQuery`, `deletedPkQuery` and `parentDeltaQuery` from the
 XML, as Solr 8 did. The XML of the demo cannot use them: it has no `deltaQuery`, and its
-`deletedPkQuery` is not valid SQL. `demo/dih/books.delta.xml` supplies the missing SQL, so the
+`deletedPkQuery` is not valid SQL. `demo/cores/shop/conf/books.delta.xml` supplies the missing SQL, so the
 DIH XML stays as it is. The handler setting `deltaRules` names that file.
 
 For another table, change the names in that file. The conditions are:

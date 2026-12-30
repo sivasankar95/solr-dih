@@ -18,7 +18,7 @@ docs() {
 }
 dih() { curl -fsS "$solr/shop/dataimport-books" -d wt=json "$@"; }
 
-before=$(sha256sum demo/dih/books.xml)
+before=$(sha256sum demo/cores/shop/conf/books.xml)
 expected=$(json 'json.dumps(d,sort_keys=True,ensure_ascii=False)' < integration-tests/expected.json)
 
 r=$(dih -d command=full-import -d synchronous=true)
@@ -46,5 +46,5 @@ r=$(dih -d command=full-import -d synchronous=true -d entity=missing)
 check "a bad request fails" failed "$(json 'd["run"]["outcome"]' <<<"$r")"
 check "and leaves the index alone" "$expected" "$(docs shop)"
 
-check "the XML is unchanged" "$before" "$(sha256sum demo/dih/books.xml)"
+check "the XML is unchanged" "$before" "$(sha256sum demo/cores/shop/conf/books.xml)"
 echo "All checks passed"

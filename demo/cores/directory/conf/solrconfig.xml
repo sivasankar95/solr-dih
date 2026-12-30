@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<config>
+  <luceneMatchVersion>10.0</luceneMatchVersion>
+  <schemaFactory class="ClassicIndexSchemaFactory"/>
+  <updateHandler class="solr.DirectUpdateHandler2">
+    <updateLog/>
+    <autoCommit>
+      <maxTime>15000</maxTime>
+      <openSearcher>false</openSearcher>
+    </autoCommit>
+  </updateHandler>
+  <requestHandler name="/select" class="solr.SearchHandler"/>
+  <!-- The imports of this core. The Dataimport screen finds them by their class, so any name works. -->
+  <requestHandler name="/people" class="io.solrdih.plugin.DihRequestHandler">
+    <lst name="defaults">
+      <str name="config">people.xml</str>
+    </lst>
+  </requestHandler>
+  <requestHandler name="/regions" class="io.solrdih.plugin.DihRequestHandler">
+    <lst name="defaults">
+      <str name="config">regions.xml</str>
+    </lst>
+  </requestHandler>
+</config>

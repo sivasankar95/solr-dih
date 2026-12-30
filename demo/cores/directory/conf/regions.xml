@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The regions, each with the cities of its branches. -->
+<dataConfig>
+  <dataSource type="JdbcDataSource"
+              driver="com.mysql.cj.jdbc.Driver"
+              url="jdbc:mysql://${solr.db.host}:3306/${solr.db.name}?connectionTimeZone=UTC"
+              user="${solr.db.user}"
+              password="${solr.db.password}"/>
+  <document>
+    <entity name="region"
+            preImportDeleteQuery="doc_type:region"
+            transformer="TemplateTransformer"
+            query="SELECT id AS region_id, name FROM region">
+      <field column="id" template="REGION_${region.region_id}"/>
+      <field column="doc_type" template="region"/>
+      <entity name="city"
+              query="SELECT DISTINCT city AS cities FROM branch WHERE region_id = ${region.region_id} ORDER BY city"/>
+    </entity>
+  </document>
+</dataConfig>

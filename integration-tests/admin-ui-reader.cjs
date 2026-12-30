@@ -14,12 +14,12 @@ const {chromium} = require('playwright');
   await page.waitForFunction(() => !location.hash.includes('login'));
   await page.goto(`${base}/#/shop/dataimport`);
   await page.waitForSelector('#dih-start:not([disabled])');
-  const outcome = await page.textContent('#dih-outcome');
+  const run = await page.getAttribute('#dih-state', 'data-run');
   const answer = page.waitForResponse(r => r.request().method() === 'POST' &&
     (r.request().postData() || '').includes('full-import'));
   await page.click('#dih-start');
   assert.equal((await answer).status(), 403);
-  assert.equal(await page.textContent('#dih-outcome').catch(() => outcome), outcome);
+  assert.equal(await page.getAttribute('#dih-state', 'data-run'), run);
   await page.goto(`${base}/#/shop/dataimport`);
   await page.click('#dih-handlers a:text-is("/dataimport-solr8")');
   await page.waitForSelector('#dih-fixed', {state: 'visible'});

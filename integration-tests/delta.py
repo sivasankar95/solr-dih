@@ -95,7 +95,7 @@ def main():
         f" '2020-01-01' FROM {numbers} a, {numbers} b;"
         f" INSERT INTO person SELECT 1000 + a.n * 200 + b.n, 'x', 0, '2020-01-01'"
         f" FROM {numbers} a, {numbers} b; ANALYZE TABLE book, person;")
-    rules = (ROOT / "demo/dih/books.delta.xml").read_text()
+    rules = (ROOT / "demo/cores/shop/conf/books.delta.xml").read_text()
     query = rules.split("<changedKeys><![CDATA[")[1].split("]]>")[0]
     query = query.replace("${dih.since}", saved["book.cutoff"]).replace(
         "${dih.cutoff}", "2100-01-01 00:00:00")

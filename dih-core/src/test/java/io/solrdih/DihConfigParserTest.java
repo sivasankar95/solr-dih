@@ -18,7 +18,7 @@ class DihConfigParserTest {
 
   @Test
   void theDemoFileIsFullySupported() throws Exception {
-    try (var in = Files.newInputStream(Path.of("../demo/dih/books.xml"))) {
+    try (var in = Files.newInputStream(Path.of("../demo/cores/shop/conf/books.xml"))) {
       DihConfig c = DihConfigParser.parse(in);
       assertEquals("book", c.entities().get(0).name());
       assertTrue(c.entities().get(0).docRoot());

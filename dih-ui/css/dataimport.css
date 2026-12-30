@@ -1,15 +1,50 @@
+/* Laid out like the Dataimport screen of Solr 8, with the icons that are still part of Solr's Admin UI. */
 .sub-menu .dataimport a { background-image: url( ../../img/ico/document-import.png ); }
-#content #dataimport #dih-handlers { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
-#content #dataimport #dih-handlers a { display: block; padding: 6px 12px; border: 1px solid #c0c0c0; color: #333; }
-#content #dataimport #dih-handlers .active a { background: #e8f0fe; border-color: #1a56a8; font-weight: bold; }
-#content #dataimport form { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 16px; }
-#content #dataimport select { width: auto; min-width: 120px; margin-left: 4px; }
-#content #dataimport .check input { width: auto; vertical-align: middle; }
-#content #dataimport button { padding: 4px 10px; }
-#content #dataimport h2 { text-transform: capitalize; font-size: 16px; margin-bottom: 8px; }
-#content #dataimport h2.completed { color: #1a7f37; }
-#content #dataimport h2.failed, #content #dataimport .error { color: #b42318; }
-#content #dataimport .warning { background: #fff4d6; border: 1px solid #e0b84c; padding: 10px; margin-bottom: 12px; }
-#content #dataimport .note { color: #666; margin-bottom: 12px; }
-#content #dataimport pre { max-height: 300px; overflow: auto; background: #f7f7f7; padding: 10px; margin-bottom: 12px; }
-#content #dataimport th { text-align: left; padding: 3px 24px 3px 0; font-weight: normal; color: #666; }
+
+#content #dataimport { display: flex; }
+#content #dataimport #dih-left { flex: 0 0 22%; min-width: 190px; max-width: 320px; box-sizing: border-box; padding-right: 10px; border-right: 1px solid #f0f0f0; }
+#content #dataimport #dih-right { flex: 1; min-width: 0; padding-left: 20px; }
+#content #dataimport p { padding: 0; }
+
+#content #dataimport #dih-handlers { margin-bottom: 10px; padding-bottom: 10px; border-bottom: 1px solid #f0f0f0; }
+#content #dataimport #dih-handlers a { display: block; padding: 4px 5px 4px 24px; color: #4d4d4d; overflow-wrap: anywhere; background: url( ../../img/ico/status-offline.png ) no-repeat 4px 6px; }
+#content #dataimport #dih-handlers a:hover { background-color: #fafafa; color: #333; }
+#content #dataimport #dih-handlers .active a { background-color: #e6e6e6; background-image: url( ../../img/ico/status.png ); color: #333; font-weight: bold; }
+
+#content #dataimport label { display: block; margin-top: 6px; cursor: pointer; }
+#content #dataimport input[type=text], #content #dataimport select { width: 100%; box-sizing: border-box; }
+#content #dataimport .check input { width: auto; margin: 0 2px 0 0; vertical-align: middle; }
+#content #dataimport .pair { display: flex; gap: 6px; }
+#content #dataimport .note { color: #666; font-size: 11px; }
+#content #dataimport form button { margin: 10px 4px 0 0; }
+#content #dataimport button[disabled] { opacity: .5; cursor: default; }
+#content #dataimport button span { background-repeat: no-repeat; }
+#content #dataimport #dih-start span { background-image: url( ../../img/ico/document-import.png ); }
+#content #dataimport #dih-refresh span, #content #dataimport #dih-reload span { background-image: url( ../../img/ico/arrow-circle.png ); }
+#content #dataimport #dih-abort span { background-image: url( ../../img/ico/cross.png ); }
+#content #dataimport #dih-auto { margin-top: 18px; }
+
+#content #dataimport .warning { background: #fff4d6; border: 1px solid #e0b84c; padding: 10px; margin-bottom: 12px; overflow-wrap: anywhere; }
+#content #dataimport .warning button { margin: 6px 4px 0 0; }
+
+#content #dataimport #dih-state { min-height: 36px; margin-bottom: 20px; padding: 10px 10px 10px 32px; background: #e6e6ff url( ../../img/ico/information.png ) no-repeat 10px 31px; overflow-wrap: anywhere; }
+#content #dataimport #dih-state p { color: #4d4d4d; font-size: 11px; }
+#content #dataimport #dih-state .details { color: #666; font-size: 12px; }
+#content #dataimport #dih-state .error { color: #800; font-size: 12px; }
+#content #dataimport #dih-state strong, #content #dataimport #dih-state strong span { font-weight: bold; }
+#content #dataimport #dih-abort { float: right; }
+#content #dataimport #dih-state.indexing { background-color: #f0f0f0; background-image: url( ../../img/ico/hourglass.png ); }
+#content #dataimport #dih-state.success { background-color: #e6f3e6; background-image: url( ../../img/ico/tick-circle.png ); }
+#content #dataimport #dih-state.success strong { color: #080; }
+#content #dataimport #dih-state.aborted, #content #dataimport #dih-state.failure { background-color: #f3e6e6; background-image: url( ../../img/ico/cross-button.png ); }
+#content #dataimport #dih-state.aborted { background-image: url( ../../img/ico/slash.png ); }
+#content #dataimport #dih-state.aborted strong, #content #dataimport #dih-state.failure strong { color: #800; }
+
+#content #dataimport .dih-block { margin-bottom: 14px; }
+#content #dataimport .dih-block h2 { padding: 5px; border-bottom: 1px solid #c0c0c0; line-height: 24px; }
+#content #dataimport .dih-block h2 a { padding-left: 21px; background: url( ../../img/ico/toggle-small-expand.png ) no-repeat 0 50%; }
+#content #dataimport .dih-block.open h2 a { background-image: url( ../../img/ico/toggle-small.png ); }
+#content #dataimport .dih-block small { color: #666; margin-left: 6px; }
+#content #dataimport #dih-reload { float: right; }
+#content #dataimport .dih-block pre { padding: 8px 5px; overflow: auto; }
+#content #dataimport #dih-raw pre, #content #dataimport #dih-debug-output pre { max-height: 400px; }

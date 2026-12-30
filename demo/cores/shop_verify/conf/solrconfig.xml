@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<config>
+  <luceneMatchVersion>10.0</luceneMatchVersion>
+  <schemaFactory class="ClassicIndexSchemaFactory"/>
+  <updateHandler class="solr.DirectUpdateHandler2">
+    <updateLog/>
+    <autoCommit>
+      <maxTime>15000</maxTime>
+      <openSearcher>false</openSearcher>
+    </autoCommit>
+  </updateHandler>
+  <requestHandler name="/select" class="solr.SearchHandler"/>
+  <requestHandler name="/dataimport-books" class="io.solrdih.plugin.DihRequestHandler">
+    <lst name="defaults">
+      <str name="config">books.xml</str>
+      <str name="deltaRules">books.delta.xml</str>
+    </lst>
+  </requestHandler>
+</config>

@@ -6,7 +6,7 @@ COPY dih-core/target/dih-core-*.jar dih-jdbc/target/dih-jdbc-*.jar \
      demo/target/lib/*.jar /opt/solr/lib/
 COPY dih-ui /tmp/dih-ui
 RUN bash /tmp/dih-ui/install.sh /opt/solr/server/solr-webapp/webapp && rm -r /tmp/dih-ui
-COPY demo/solr/conf /opt/shop/conf
-COPY demo/solr/start.sh /opt/shop/start.sh
+COPY demo/cores /opt/shop/cores
+COPY demo/start.sh /opt/shop/start.sh
 USER solr
 CMD ["bash", "/opt/shop/start.sh"]

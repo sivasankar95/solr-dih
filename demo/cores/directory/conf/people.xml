@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The people who are listed. -->
+<dataConfig>
+  <dataSource type="JdbcDataSource"
+              driver="com.mysql.cj.jdbc.Driver"
+              url="jdbc:mysql://${solr.db.host}:3306/${solr.db.name}?connectionTimeZone=UTC"
+              user="${solr.db.user}"
+              password="${solr.db.password}"/>
+  <document>
+    <entity name="person"
+            preImportDeleteQuery="doc_type:person"
+            transformer="TemplateTransformer"
+            query="SELECT id AS person_id, name FROM person WHERE listed = 1">
+      <field column="id" template="PERSON_${person.person_id}"/>
+      <field column="doc_type" template="person"/>
+    </entity>
+  </document>
+</dataConfig>

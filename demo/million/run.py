@@ -219,14 +219,14 @@ def touch(table, ids, change):
 def interrupted_delta():
     """Runs the delta slowly, stops Solr after it has written some documents, and starts it again."""
     with tempfile.TemporaryDirectory(dir=DEMO / "million") as folder:
-        shutil.copytree(DEMO / "dih", folder, dirs_exist_ok=True)
-        rules = pathlib.Path(folder) / "books.delta.xml"
+        shutil.copytree(DEMO / "cores", folder, dirs_exist_ok=True)
+        rules = pathlib.Path(folder) / "shop/conf/books.delta.xml"
         text = rules.read_text()
         assert text.count("(${dih.keys})</rows>") == 1 and text.count("overlapSeconds=") == 1
         rules.write_text(text.replace("(${dih.keys})</rows>", "(${dih.keys}) AND SLEEP(0.1) = 0</rows>")
                          .replace("overlapSeconds=", 'batchSize="20" overlapSeconds='))
         os.chmod(folder, 0o755)
-        compose("up", "-d", "--wait", "solr", env={"DIH_DIR": folder})
+        compose("up", "-d", "--wait", "solr", env={"CORES_DIR": folder})
         get("shop/dataimport-books", command="delta-import")
         while (s := get("shop/dataimport-books"))["status"] == "busy":
             if int(s["statusMessages"]["Total Documents Processed"]) >= 2:
@@ -240,7 +240,7 @@ def interrupted_delta():
 
 
 def plans(since):
-    rules = (DEMO / "dih/books.delta.xml").read_text()
+    rules = (DEMO / "cores/shop/conf/books.delta.xml").read_text()
     query = rules.split("<changedKeys><![CDATA[")[1].split("]]>")[0]
     query = query.replace("${dih.since}", since).replace("${dih.cutoff}", "2100-01-01 00:00:00")
     plan = sql("EXPLAIN FORMAT=TRADITIONAL " + query)

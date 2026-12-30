@@ -10,9 +10,9 @@ services:
       SOLR_DB_NAME: shop
       SOLR_DB_USER: solr_reader
       SOLR_DB_PASSWORD: ${READER_PASSWORD:-demo-reader}
-      SOLR_OPTS: -Ddih.config.dir=/opt/shop/dih
+      SOLR_OPTS: -Ddih.config.dir=/opt/shop/cores/shop/conf
     ports: ["127.0.0.1:${SECURED_PORT:-8984}:8983"]
-    volumes: ["./dih:/opt/shop/dih:ro", "../integration-tests/secured:/secured:ro"]
+    volumes: ["./cores:/opt/shop/cores:ro", "../integration-tests/secured:/secured:ro"]
     healthcheck:
       test: curl -fsS -u reader:SolrRocks http://localhost:8983/solr/shop/dataimport-books
       interval: 3s

@@ -1,72 +1,97 @@
-<div id="dataimport">
-  <p ng-show="loaded && !handlers.length" class="note">
-    This core has no Dataimport handler in its solrconfig.xml.
+<div id="dataimport" class="clearfix">
+  <p ng-show="loaded && !handlers.length" id="dih-none">
+    The solrconfig.xml of <strong>{{core}}</strong> has no Dataimport handler.
   </p>
 
-  <ul id="dih-handlers" ng-show="handlers.length" aria-label="Import handlers of this core">
-    <li ng-repeat="h in handlers" ng-class="{active: h === form.handler}">
-      <a ng-href="#/{{core}}/dataimport?handler={{h}}" aria-current="{{h === form.handler}}">{{h}}</a>
-    </li>
-  </ul>
+  <div id="dih-left" ng-show="handlers.length">
+    <ul id="dih-handlers" aria-label="Import handlers in the solrconfig.xml of {{core}}">
+      <li ng-repeat="h in handlers" ng-class="{active: h === handler}">
+        <a ng-href="#/{{core}}/dataimport/{{h}}" aria-current="{{h === handler}}">{{h}}</a>
+      </li>
+    </ul>
 
-  <form ng-show="handlers.length" ng-submit="submit()">
-    <label>Command
-      <select id="dih-command" ng-model="form.command" ng-change="changeCommand()">
-        <option value="full-import">Full import</option>
-        <option value="delta-import">Delta import</option>
+    <form ng-submit="submit()">
+      <label for="dih-command">Command</label>
+      <select id="dih-command" ng-model="form.command" ng-change="form.clean = fixedClean === true">
+        <option>full-import</option>
+        <option>delta-import</option>
       </select>
-    </label>
-    <label>Entity
+
+      <label class="check" title="{{cleanHelp}}"><input id="dih-clean" type="checkbox" ng-model="form.clean" ng-disabled="fixedClean !== null"> Clean</label>
+      <label class="check"><input id="dih-commit" type="checkbox" ng-model="form.commit" ng-disabled="form.debug"> Commit</label>
+      <label class="check"><input id="dih-optimize" type="checkbox" ng-model="form.optimize" ng-disabled="form.debug"> Optimize</label>
+      <label class="check" title="Shows the first documents of the import and writes nothing"><input id="dih-debug" type="checkbox" ng-model="form.debug"> Debug (preview only)</label>
+      <p class="note" id="dih-fixed" ng-show="fixedClean !== null">
+        The invariants of this handler in solrconfig.xml fix Clean to {{fixedClean}}.
+      </p>
+
+      <label for="dih-entity">Entity</label>
       <select id="dih-entity" ng-model="form.entity">
-        <option value="">All</option>
+        <option value=""></option>
         <option ng-repeat="e in state.entities" value="{{e}}">{{e}}</option>
       </select>
-    </label>
-    <label class="check"><input id="dih-clean" type="checkbox" ng-model="form.clean" ng-disabled="fixedClean !== null" ng-change="confirming = false"> Clean</label>
-    <label class="check"><input id="dih-commit" type="checkbox" ng-model="form.commit"> Commit</label>
-    <label class="check"><input id="dih-optimize" type="checkbox" ng-model="form.optimize"> Optimize</label>
-    <button id="dih-start" type="submit" ng-disabled="state.status === 'busy'">Run import</button>
-    <button id="dih-abort" type="button" ng-click="abort()" ng-disabled="state.status !== 'busy'">Abort</button>
-    <button type="button" ng-click="refresh()">Refresh</button>
-    <button id="dih-reload" type="button" ng-click="reload()" ng-disabled="state.status === 'busy'">Reload configuration</button>
-    <button id="dih-config" type="button" ng-click="toggleConfig()">{{config ? 'Hide' : 'Show'}} configuration</button>
-  </form>
-  <p class="note" id="dih-fixed" ng-show="handlers.length && fixedClean !== null">
-    The invariants of this handler in solrconfig.xml fix Clean to {{fixedClean}}. No request can change it.
-  </p>
-  <p class="note" id="dih-default" ng-show="handlers.length && fixedClean === null">
-    A full import started by a request without a <code>clean</code> setting
-    {{cleansByDefault ? 'deletes the old documents first' : 'keeps the old documents'}}.
-    On this screen, the Clean box decides.
-  </p>
 
-  <div class="warning" ng-show="confirming" id="dih-confirm">
-    Clean deletes documents from <strong>{{core}}</strong> before importing. Unless the import file
-    limits that with <code>preImportDeleteQuery</code>, it means every document in the core, also those
-    of other handlers.
-    <span ng-show="form.command === 'delta-import'">A delta import then adds back only what changed.</span>
-    <button type="button" ng-click="execute()">Delete and import</button>
-    <button type="button" ng-click="confirming = false">Cancel</button>
+      <label for="dih-first">Start, Rows</label>
+      <div class="pair">
+        <input id="dih-first" type="text" ng-model="form.start" placeholder="0">
+        <input id="dih-rows" type="text" ng-model="form.rows" placeholder="{{form.debug ? '10' : 'all'}}" aria-label="Rows">
+      </div>
+
+      <label for="dih-custom">Custom Parameters</label>
+      <input id="dih-custom" type="text" ng-model="form.custom" placeholder="key1=val1&amp;key2=val2">
+
+      <button id="dih-start" type="submit" ng-disabled="busy || sending"><span>Execute</span></button>
+      <button id="dih-refresh" type="button" ng-click="refresh()"><span>Refresh Status</span></button>
+    </form>
+    <label class="check" id="dih-auto"><input type="checkbox" ng-model="auto.on" ng-change="changeAuto()"> Auto-Refresh Status</label>
   </div>
 
-  <div class="warning" ng-show="problem" id="dih-problem">{{problem}}</div>
-  <div class="warning" id="dih-rebuild" ng-show="state.rebuildRequired">
-    A clean import did not finish, so documents are missing from
-    <strong>{{state.rebuildRequired.join(', ')}}</strong>. Run a full import with Clean checked.
-  </div>
-  <div class="warning" ng-show="state.configError">{{state.configError}}</div>
+  <div id="dih-right" ng-show="handlers.length || problem">
+    <div class="warning" ng-show="pending" id="dih-confirm">
+      Clean deletes documents from <strong>{{core}}</strong> before importing. Unless the import file
+      limits that with <code>preImportDeleteQuery</code>, it means every document in the core, also those
+      of other handlers.
+      <span ng-show="pending.command === 'delta-import'">A delta import then adds back only what changed.</span>
+      <button class="warn" type="button" ng-click="execute(pending)">Delete and import</button>
+      <button type="button" ng-click="cancel()">Cancel</button>
+    </div>
+    <div class="warning" ng-show="problem" id="dih-problem">{{problem}}</div>
+    <div class="warning" id="dih-rebuild" ng-show="state.rebuildRequired">
+      A clean import did not finish, so documents are missing from
+      <strong>{{state.rebuildRequired.join(', ')}}</strong>. Run a full import with Clean checked.
+    </div>
+    <div class="warning" ng-show="state.configError">{{state.configError}}</div>
 
-  <pre id="dih-xml" ng-show="config">{{config}}</pre>
+    <div id="dih-state" ng-show="state" class="{{look}}" data-outcome="{{outcome}}" data-run="{{state.run.id}}">
+      <p>Last Update: <abbr title="{{updated.toUTCString()}}">{{updated | date:'HH:mm:ss'}}</abbr></p>
+      <button id="dih-abort" class="warn" type="button" ng-click="abort()" ng-show="busy"><span>Abort Import</span></button>
+      <strong>{{headline}}<span ng-show="took"> (Duration: {{took}})</span></strong>
+      <p class="error" ng-show="state.run.error">{{state.run.error}}</p>
+      <p class="error" ng-repeat="w in state.run.warnings">{{w}}</p>
+      <p class="details" ng-show="counts.length">
+        <span ng-repeat="c in counts"><abbr title="{{c.title}}">{{c.label}}</abbr>: {{c.value | number}}<span ng-show="c.speed"> ({{c.speed | number}}/s)</span>{{$last ? '' : ', '}}</span>
+      </p>
+      <p class="details" ng-show="started">Started: <abbr title="{{started.toUTCString()}}">{{started | timeago}}</abbr></p>
+    </div>
 
-  <div ng-show="state">
-    <h2 id="dih-outcome" class="{{state.run.outcome}}">{{state.run.outcome || 'No import since this core started'}}</h2>
-    <p>{{summary}}</p>
-    <p class="error" ng-show="state.run.error">{{state.run.error}}</p>
-    <table>
-      <tr ng-repeat="m in messages"><th>{{m.label}}</th><td>{{m.value}}</td></tr>
-      <tr ng-repeat="w in state.run.warnings"><th>Warning</th><td>{{w}}</td></tr>
-      <tr ng-repeat="(name, time) in state.checkpoints"><th>{{name}}</th><td>{{time}}</td></tr>
-      <tr ng-show="state.run.id"><th>Run ID</th><td>{{state.run.id}}</td></tr>
-    </table>
+    <div class="dih-block" id="dih-raw" ng-class="{open: open.raw}">
+      <h2><a href="" ng-click="open.raw = !open.raw" aria-expanded="{{!!open.raw}}">Raw Status-Output</a></h2>
+      <pre class="syntax language-json" ng-show="open.raw"><code ng-bind-html="raw"></code></pre>
+    </div>
+
+    <div class="dih-block" id="dih-debug-output" ng-show="preview" ng-class="{open: open.preview}">
+      <h2><a href="" ng-click="open.preview = !open.preview" aria-expanded="{{!!open.preview}}">Raw Debug-Response</a></h2>
+      <pre class="syntax language-json" ng-show="open.preview"><code ng-bind-html="preview"></code></pre>
+    </div>
+
+    <div class="dih-block" id="dih-config" ng-class="{open: open.config}">
+      <h2>
+        <button id="dih-reload" type="button" ng-click="reload()" ng-disabled="busy" title="Reads the import file again"><span>Reload</span></button>
+        <a href="" ng-click="open.config = !open.config" aria-expanded="{{!!open.config}}">Configuration</a>
+        <small>{{file}}</small>
+      </h2>
+      <p ng-show="open.config && configProblem">{{configProblem}}</p>
+      <pre id="dih-xml" class="syntax language-xml" ng-show="open.config && config"><code ng-bind-html="config"></code></pre>
+    </div>
   </div>
 </div>
